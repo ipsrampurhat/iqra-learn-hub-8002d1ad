@@ -11,10 +11,10 @@ export function Letterhead({ title, aside }: { title?: string; aside?: React.Rea
   const contact = [org?.mobile, org?.email].filter(Boolean).join(" · ");
   return (
     <header className="border-b-2 border-foreground/80 pb-3">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-4 print:grid-cols-[auto_minmax(0,1fr)_auto]">
         <Logo size={72} />
         <div className="min-w-0 text-center">
-          <h2 className="font-display text-2xl font-bold uppercase leading-tight tracking-wide">
+          <h2 className="font-display text-lg sm:text-2xl print:text-2xl font-bold uppercase leading-tight">
             {org?.org_name ?? "IQRA Public Mission"}
           </h2>
           {org?.tagline && <p className="text-sm font-medium">({org.tagline})</p>}
@@ -23,7 +23,9 @@ export function Letterhead({ title, aside }: { title?: string; aside?: React.Rea
           {addressLine && <p className="text-xs">{addressLine}</p>}
           {contact && <p className="text-xs text-muted-foreground">{contact}</p>}
         </div>
-        <div className="min-w-[72px]">{aside}</div>
+        <div className="col-span-2 mx-auto sm:col-span-1 sm:min-w-[72px] print:col-span-1">
+          {aside}
+        </div>
       </div>
       {title && (
         <p className="mx-auto mt-3 w-fit border-2 border-foreground px-4 py-1 text-center text-base font-bold uppercase tracking-wide">
@@ -35,7 +37,15 @@ export function Letterhead({ title, aside }: { title?: string; aside?: React.Rea
 }
 
 /** A labelled line that prints a value, or a blank line to fill by hand. */
-export function FillLine({ label, value, className }: { label: string; value?: string | null; className?: string }) {
+export function FillLine({
+  label,
+  value,
+  className,
+}: {
+  label: string;
+  value?: string | null | undefined;
+  className?: string;
+}) {
   return (
     <p className={`flex items-end gap-2 text-sm ${className ?? ""}`}>
       <span className="shrink-0 font-semibold">{label}</span>

@@ -226,21 +226,33 @@
 
 /* Print: only the print surface, at real card / document size. */
 @media print {
-  body * {
-    visibility: hidden;
+  body *:not(:has(#print-surface)):not(#print-surface):not(#print-surface *) {
+    display: none !important;
   }
 
-  #print-surface,
-  #print-surface * {
-    visibility: visible;
+  body *:has(#print-surface) {
+    display: block !important;
+    position: static !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
   }
 
   #print-surface {
-    position: absolute;
-    inset: 0;
+    display: block !important;
+    position: static !important;
+    max-width: 100%;
+    height: auto;
     margin: 0;
-    padding: 0;
-    background: white;
+    overflow: visible;
+    transform: none !important;
+    box-shadow: none;
+    background: var(--card);
   }
 
   @page {

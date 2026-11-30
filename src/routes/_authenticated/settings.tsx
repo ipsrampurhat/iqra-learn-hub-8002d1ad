@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import { removeStored, uploadTo } from "@/lib/storage";
 import { Logo } from "@/components/brand/Logo";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+  head: () => pageHead("Institution settings", "Institution settings for IQRA Public Mission academic support centre."),
   component: SettingsPage,
 });
 

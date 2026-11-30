@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -10,6 +11,7 @@ import { shortDate } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/users")({
+  head: () => pageHead("Accounts and roles", "Accounts and roles for IQRA Public Mission academic support centre."),
   component: UsersPage,
 });
 

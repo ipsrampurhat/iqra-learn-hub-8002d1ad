@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ import { ageFrom, inr, shortDate, timeLabel } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/students/$studentId")({
+  head: () => pageHead("Student record", "Student record for IQRA Public Mission academic support centre."),
   component: StudentDetailPage,
 });
 
@@ -324,6 +326,7 @@ function IdCard({
   orgAddress: string | null;
   orgMobile: string | null;
 }) {
+  const org = useQuery(settingsQuery()).data;
   const [qr, setQr] = useState<string | null>(null);
   useEffect(() => {
     void QRCode.toDataURL(student.student_code, { margin: 0, width: 200 }).then(setQr);
@@ -341,6 +344,7 @@ function IdCard({
             <p className="truncate text-[0.55rem] uppercase tracking-[0.12em] text-primary-foreground/70">
               Student Identity Card
             </p>
+            {org?.reg_no && <p className="text-[0.5rem]">Govt. Reg. No {org.reg_no}</p>}
           </div>
         </div>
         <div className="flex gap-3 bg-card p-3">
@@ -365,6 +369,7 @@ function IdCard({
         </div>
         <div className="border-t border-border bg-muted px-3 py-1.5">
           <p className="truncate text-[0.55rem] text-muted-foreground">
+            {org?.run_by && <span className="block">{org.run_by}</span>}
             {orgAddress ?? "Address not set"} {orgMobile ? `· ${orgMobile}` : ""}
           </p>
         </div>

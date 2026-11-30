@@ -8,3 +8,9 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Use database triggers for bill-charge totals and salary-linked expenses so each financial write and its dependent records commit atomically.
+- Bulk admissions go through the authenticated invoker RPC with an explicit field whitelist and one transaction so failures cannot leave partial student histories.
+- Archive removed exam subjects rather than deleting marks to preserve academic history.
+- Keep reusable document branding in the print components and serve custom logos through private signed storage links.

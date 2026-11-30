@@ -115,11 +115,11 @@ export const EMPTY_STUDENT_FORM: StudentFormValues = {
 
 export function studentToForm(s: StudentRow): StudentFormValues {
   return {
-    ...EMPTY,
+    ...EMPTY_STUDENT_FORM,
     full_name: s.full_name ?? "",
     dob: s.dob ?? "",
     gender: s.gender ?? "",
-    admission_date: s.admission_date ?? EMPTY.admission_date,
+    admission_date: s.admission_date ?? EMPTY_STUDENT_FORM.admission_date,
     session_id: s.session_id ?? "",
     class_id: s.class_id ?? "",
     section_id: s.section_id ?? "",

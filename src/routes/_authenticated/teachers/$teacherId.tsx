@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ import { ageFrom, inr, shortDate } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/teachers/$teacherId")({
+  head: () => pageHead("Staff record", "Staff record for IQRA Public Mission academic support centre."),
   component: TeacherDetailPage,
 });
 
@@ -330,6 +332,7 @@ function TeacherIdCard({
         </div>
         <div className="flex items-end justify-between gap-2 border-t border-border bg-muted px-3 py-1.5">
           <p className="min-w-0 truncate text-[0.55rem] text-muted-foreground">
+            {org?.run_by && <span className="block">{org.run_by}</span>}
             {orgAddress ?? "Address not set"} {orgMobile ? `· ${orgMobile}` : ""}
           </p>
           <p className="shrink-0 border-t border-foreground/40 text-[0.5rem] text-muted-foreground">

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ import { inr, shortDate } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/portal")({
+  head: () => pageHead("Family and student portal", "Family and student portal for IQRA Public Mission academic support centre."),
   component: PortalPage,
 });
 

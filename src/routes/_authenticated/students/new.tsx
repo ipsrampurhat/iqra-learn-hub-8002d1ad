@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -18,6 +19,7 @@ import { logActivity } from "@/lib/activity";
 import { toStudentPayload } from "@/lib/students";
 
 export const Route = createFileRoute("/_authenticated/students/new")({
+  head: () => pageHead("New admission", "New admission for IQRA Public Mission academic support centre."),
   validateSearch: (search: Record<string, unknown>): { enquiry?: string } =>
     typeof search["enquiry"] === "string" ? { enquiry: search["enquiry"] } : {},
   component: NewStudentPage,

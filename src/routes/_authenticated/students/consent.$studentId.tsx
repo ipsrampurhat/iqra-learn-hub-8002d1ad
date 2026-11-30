@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer, Users, Home, FileText, ShieldCheck, PhoneCall } from "lucide-react";
@@ -10,6 +11,7 @@ import { FillLine, Letterhead } from "@/components/print/Letterhead";
 import { settingsQuery, studentQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/students/consent/$studentId")({
+  head: () => pageHead("Guardian consent and undertaking", "Guardian consent and undertaking for IQRA Public Mission academic support centre."),
   component: ConsentPage,
 });
 
@@ -71,7 +73,7 @@ function ConsentPage() {
 
       <div
         id="print-surface"
-        className="mx-auto max-w-[210mm] border-2 border-dashed border-foreground/70 bg-white p-8 text-black"
+        className="mx-auto max-w-[210mm] border-2 border-dashed border-foreground/70 bg-card p-8 text-foreground"
       >
         <Letterhead
           title="Guardian Consent & Undertaking"

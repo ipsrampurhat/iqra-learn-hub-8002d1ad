@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ import { shortDate } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/homework")({
+  head: () => pageHead("Homework", "Homework for IQRA Public Mission academic support centre."),
   component: HomeworkPage,
 });
 

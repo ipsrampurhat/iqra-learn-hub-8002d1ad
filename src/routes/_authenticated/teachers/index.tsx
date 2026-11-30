@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ import { downloadFile, inr, shortDate, toCsv } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/teachers/")({
+  head: () => pageHead("Teachers", "Teachers for IQRA Public Mission academic support centre."),
   component: TeachersPage,
 });
 

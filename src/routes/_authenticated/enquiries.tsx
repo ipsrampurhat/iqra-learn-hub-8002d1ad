@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/enquiries")({
+  head: () => pageHead("Student enquiries", "Student enquiries for IQRA Public Mission academic support centre."),
   component: EnquiriesPage,
 });
 
@@ -289,7 +291,7 @@ function EnquiriesPage() {
         </DialogContent>
       </Dialog>
 
-      <div id="print-surface" className="hidden bg-white p-8 text-black print:block">
+      <div id="print-surface" className="hidden bg-card p-8 text-foreground print:block">
         <Letterhead title="Student enquiry form" />
         <div className="mt-6 space-y-4">
           <FillLine label="Date:" />

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -7,6 +8,7 @@ import { activityQuery } from "@/lib/queries";
 import { dateTime } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/activity")({
+  head: () => pageHead("Activity trail", "Activity trail for IQRA Public Mission academic support centre."),
   component: ActivityPage,
 });
 

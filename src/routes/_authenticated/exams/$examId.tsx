@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Logo } from "@/components/brand/Logo";
+import { Letterhead } from "@/components/print/Letterhead";
 import { EditExamDialog } from "@/components/exams/EditExamDialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -37,6 +38,7 @@ import { grade, percentOf, resultTotals } from "@/lib/exams";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/exams/$examId")({
+  head: () => pageHead("Exam marks and report cards", "Exam marks and report cards for IQRA Public Mission academic support centre."),
   component: ExamDetailPage,
 });
 
@@ -418,17 +420,7 @@ function ReportCard({
   const pct = percentOf(t);
   return (
     <article className="break-inside-avoid rounded-lg border border-border bg-card p-4">
-      <header className="flex items-center gap-3 border-b border-border pb-3">
-        <Logo size={36} />
-        <div className="min-w-0 flex-1">
-          <h3 className="font-display text-base font-semibold leading-tight">{orgName}</h3>
-          <p className="text-xs text-muted-foreground">{orgAddress ?? ""}</p>
-        </div>
-        <div className="text-right">
-          <p className="label-caps">Report card</p>
-          <p className="text-xs text-muted-foreground">{examName}</p>
-        </div>
-      </header>
+      <Letterhead title={`Report card — ${examName}`} />
       <div className="grid gap-x-6 gap-y-1 py-3 text-sm sm:grid-cols-2">
         <p>
           <span className="text-muted-foreground">Student: </span>

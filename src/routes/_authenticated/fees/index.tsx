@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,6 +43,7 @@ import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/fees/")({
+  head: () => pageHead("Fees and receipts", "Fees and receipts for IQRA Public Mission academic support centre."),
   component: FeesPage,
 });
 

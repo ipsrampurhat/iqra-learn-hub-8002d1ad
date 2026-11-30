@@ -101,3 +101,11 @@ export const STATUS_LABEL: Record<string, string> = {
   part_paid: "Part paid",
   paid: "Paid",
 };
+
+/** Inclusive calendar bounds without timezone shifts on the last day. */
+export function monthBounds(month: string) {
+  const year = Number(month.slice(0,4));
+  const number = Number(month.slice(5,7));
+  const last = new Date(Date.UTC(year,number,0)).getUTCDate();
+  return { from: `${month.slice(0,7)}-01`, to: `${month.slice(0,7)}-${String(last).padStart(2,"0")}` };
+}

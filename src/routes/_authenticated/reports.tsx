@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -22,24 +23,23 @@ import {
   routesQuery,
   studentsQuery,
   teachersQuery,
+  expensesQuery,
 } from "@/lib/queries";
-import { monthLabel, recentMonths } from "@/lib/fees";
+import { monthBounds, monthLabel, recentMonths } from "@/lib/fees";
+import { useAuth } from "@/lib/auth";
 import { downloadFile, inr, toCsv } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/reports")({
+  head: () => pageHead("Reports", "Reports for IQRA Public Mission academic support centre."),
   component: ReportsPage,
 });
 
-function monthBounds(month: string) {
-  const d = new Date(month);
-  const from = month;
-  const to = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10);
-  return { from, to };
-}
-
 function ReportsPage() {
+  const { can } = useAuth();
+  const showFinance = can("expenses.manage");
+  const expenses = useQuery({ ...expensesQuery(), enabled: showFinance });
   const months = recentMonths(12);
-  const [month, setMonth] = useState(months[0]!);
+  const [month, setMonth] = useState(months[0] ?? new Date().toISOString().slice(0, 7) + "-01");
   const { from, to } = monthBounds(month);
 
   const students = useQuery(studentsQuery());
@@ -59,11 +59,15 @@ function ReportsPage() {
   const collected = (payments.data ?? [])
     .filter((p) => !p.is_cancelled && p.paid_on >= from && p.paid_on <= to)
     .reduce((sum, p) => sum + Number(p.amount), 0);
+  const spent = (expenses.data ?? [])
+    .filter((e) => e.spent_on >= from && e.spent_on <= to)
+    .reduce((sum, e) => sum + Number(e.amount), 0);
   const outstanding = Math.max(billed - collected, 0);
 
   const attendanceRows = attendance.data ?? [];
-  const presentCount = attendanceRows.filter((a) => a.status === "present" || a.status === "late")
-    .length;
+  const presentCount = attendanceRows.filter(
+    (a) => a.status === "present" || a.status === "late",
+  ).length;
   const attendancePct =
     attendanceRows.length > 0 ? Math.round((presentCount / attendanceRows.length) * 100) : 0;
 
@@ -189,6 +193,20 @@ function ReportsPage() {
         />
       </div>
 
+      {showFinance && (
+        <section className="mb-6">
+          <h2 className="mb-3 font-semibold">Income & expenses</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <StatCard label="Income received" value={inr(collected)} tone="success" />
+            <StatCard label="Expenses paid" value={inr(spent)} />
+            <StatCard
+              label="Net balance"
+              value={inr(collected - spent)}
+              tone={collected >= spent ? "success" : "warning"}
+            />
+          </div>
+        </section>
+      )}
       <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <table className="w-full min-w-[44rem] text-sm">
           <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">

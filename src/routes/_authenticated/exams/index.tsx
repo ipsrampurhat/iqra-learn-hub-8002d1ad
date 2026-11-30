@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ import { useAuth } from "@/lib/auth";
 import { EXAM_TYPES } from "@/lib/exams";
 
 export const Route = createFileRoute("/_authenticated/exams/")({
+  head: () => pageHead("Exams and results", "Exams and results for IQRA Public Mission academic support centre."),
   component: ExamsPage,
 });
 

@@ -31,13 +31,31 @@ export const IMPORT_COLUMNS = [
 ] as const;
 
 const TEXT_KEYS = [
-  "roll_no", "gender", "father_name", "mother_name", "guardian_name", "guardian_relation",
-  "guardian_mobile", "whatsapp_number", "govt_school_name", "village", "post_office",
-  "police_station", "district", "pin_code", "full_address",
+  "roll_no",
+  "gender",
+  "father_name",
+  "mother_name",
+  "guardian_name",
+  "guardian_relation",
+  "guardian_mobile",
+  "whatsapp_number",
+  "govt_school_name",
+  "village",
+  "post_office",
+  "police_station",
+  "district",
+  "pin_code",
+  "full_address",
 ] as const;
 const MONEY_KEYS = [
-  "monthly_guide_fee", "extra_guide_fee", "drawing_fee", "abacus_fee", "karate_fee",
-  "special_coaching_fee", "hostel_fee", "discount",
+  "monthly_guide_fee",
+  "extra_guide_fee",
+  "drawing_fee",
+  "abacus_fee",
+  "karate_fee",
+  "special_coaching_fee",
+  "hostel_fee",
+  "discount",
 ] as const;
 
 export type ImportClass = { id: string; name: string; monthly_guide_fee: number };
@@ -58,6 +76,12 @@ const key = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function toIsoDate(v: unknown): string | null | "invalid" {
   if (v === null || v === undefined || norm(v) === "") return null;
   const pad = (n: number) => String(n).padStart(2, "0");
+  const validate = (year: number, month: number, day: number) => {
+    const d = new Date(Date.UTC(year, month - 1, day));
+    return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day
+      ? `${year}-${pad(month)}-${pad(day)}`
+      : "invalid";
+  };
   const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   if (v instanceof Date) return Number.isNaN(v.getTime()) ? "invalid" : fmt(v);
   if (typeof v === "number") {
@@ -66,9 +90,9 @@ export function toIsoDate(v: unknown): string | null | "invalid" {
   }
   const s = norm(v);
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return `${m[1]}-${pad(Number(m[2]))}-${pad(Number(m[3]))}`;
+  if (m) return validate(Number(m[1]), Number(m[2]), Number(m[3]));
   m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
-  if (m) return `${m[3]}-${pad(Number(m[2]))}-${pad(Number(m[1]))}`;
+  if (m) return validate(Number(m[3]), Number(m[2]), Number(m[1]));
   return "invalid";
 }
 
@@ -104,7 +128,9 @@ export function parseImportRows(
     const name = norm(rec["full_name"]);
     const className = norm(rec["class"]);
     if (!name) errors.push("Name is missing");
-    const cls = classes.find((c) => key(c.name) === key(className) || key(c.name) === key(`class${className}`));
+    const cls = classes.find(
+      (c) => key(c.name) === key(className) || key(c.name) === key(`class${className}`),
+    );
     if (!className) errors.push("Class is missing");
     else if (!cls) errors.push(`Class "${className}" not found`);
 
@@ -133,10 +159,11 @@ export function parseImportRows(
     for (const k of MONEY_KEYS) {
       const raw = norm(rec[k]);
       const n = raw === "" ? 0 : Number(raw.replace(/[,₹\s]/g, ""));
-      if (Number.isNaN(n) || n < 0) errors.push(`${k.replace(/_/g, " ")} must be a number`);
-      payload[k] = Number.isNaN(n) ? 0 : n;
+      if (!Number.isFinite(n) || n < 0) errors.push(`${k.replace(/_/g, " ")} must be a number`);
+      payload[k] = !Number.isFinite(n) ? 0 : n;
     }
-    if (norm(rec["monthly_guide_fee"]) === "" && cls) payload["monthly_guide_fee"] = Number(cls.monthly_guide_fee) || 0;
+    if (norm(rec["monthly_guide_fee"]) === "" && cls)
+      payload["monthly_guide_fee"] = Number(cls.monthly_guide_fee) || 0;
 
     out.push({ line: idx + 2, errors, payload: errors.length ? null : payload, name, className });
   });

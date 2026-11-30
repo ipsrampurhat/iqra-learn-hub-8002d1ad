@@ -329,6 +329,7 @@ export type Database = {
           created_at: string
           exam_id: string
           id: string
+          is_active: boolean
           max_marks: number
           name: string
           pass_marks: number
@@ -338,6 +339,7 @@ export type Database = {
           created_at?: string
           exam_id: string
           id?: string
+          is_active?: boolean
           max_marks?: number
           name: string
           pass_marks?: number
@@ -347,6 +349,7 @@ export type Database = {
           created_at?: string
           exam_id?: string
           id?: string
+          is_active?: boolean
           max_marks?: number
           name?: string
           pass_marks?: number
@@ -1014,6 +1017,7 @@ export type Database = {
           note: string | null
           rate: number
           teacher_id: string
+          unit: string
           work_date: string
         }
         Insert: {
@@ -1025,6 +1029,7 @@ export type Database = {
           note?: string | null
           rate?: number
           teacher_id: string
+          unit?: string
           work_date?: string
         }
         Update: {
@@ -1036,6 +1041,7 @@ export type Database = {
           note?: string | null
           rate?: number
           teacher_id?: string
+          unit?: string
           work_date?: string
         }
         Relationships: [
@@ -1603,6 +1609,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_students: { Args: { _rows: Json }; Returns: number }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_finance: { Args: { _user_id: string }; Returns: boolean }
       is_my_child: { Args: { _student_id: string }; Returns: boolean }

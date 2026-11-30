@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,11 @@ import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/students/import")({
+  head: () =>
+    pageHead(
+      "Bulk student upload",
+      "Bulk student upload for IQRA Public Mission academic support centre.",
+    ),
   component: ImportPage,
 });
 
@@ -35,10 +41,42 @@ function ImportPage() {
     const XLSX = await import("xlsx");
     const ws = XLSX.utils.aoa_to_sheet([
       IMPORT_COLUMNS.map((c) => c.label),
-      ["Rahim Sk", "Class V", "", "12", "2016-04-15", "Male", "", "Karim Sk", "Amina Bibi", "Karim Sk", "Father", "9876543210", "9876543210", "Rampurhat High School", "Sanghata Para", "Rampurhat", "Rampurhat", "Birbhum", "731224", "", "", "0", "0", "0", "0", "0", "0", "0"],
+      [
+        "Rahim Sk",
+        "Class V",
+        "",
+        "12",
+        "2016-04-15",
+        "Male",
+        "",
+        "Karim Sk",
+        "Amina Bibi",
+        "Karim Sk",
+        "Father",
+        "9876543210",
+        "9876543210",
+        "Rampurhat High School",
+        "Sanghata Para",
+        "Rampurhat",
+        "Rampurhat",
+        "Birbhum",
+        "731224",
+        "",
+        "",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+      ],
     ]);
     ws["!cols"] = IMPORT_COLUMNS.map((c) => ({ wch: Math.max(12, c.label.length + 2) }));
-    const classSheet = XLSX.utils.aoa_to_sheet([["Classes you can use"], ...(classes.data ?? []).map((c) => [c.name])]);
+    const classSheet = XLSX.utils.aoa_to_sheet([
+      ["Classes you can use"],
+      ...(classes.data ?? []).map((c) => [c.name]),
+    ]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Students");
     XLSX.utils.book_append_sheet(wb, classSheet, "Classes");
@@ -66,28 +104,10 @@ function ImportPage() {
 
   const importAll = useMutation({
     mutationFn: async () => {
-      let count = 0;
-      for (const r of good) {
-        const p = r.payload!;
-        const year = new Date(String(p["admission_date"])).getFullYear() || new Date().getFullYear();
-        const { data: code, error: codeErr } = await supabase.rpc("generate_student_code", { _year: year });
-        if (codeErr) throw codeErr;
-        const { data, error } = await supabase
-          .from("students")
-          .insert({ ...p, student_code: code as string } as never)
-          .select("id")
-          .single();
-        if (error) throw new Error(`Row ${r.line} (${r.name}): ${error.message}`);
-        await supabase.from("student_class_history").insert({
-          student_id: data.id,
-          class_id: (p["class_id"] as string) ?? null,
-          session_id: (p["session_id"] as string) ?? null,
-          roll_no: (p["roll_no"] as string) ?? null,
-          event: "admission",
-          effective_date: String(p["admission_date"]),
-        });
-        count++;
-      }
+      const payloads = good.flatMap((r) => (r.payload ? [r.payload] : []));
+      if (payloads.length > 500) throw new Error("Upload up to 500 students at a time");
+      const { data: count, error } = await supabase.rpc("import_students", { _rows: payloads });
+      if (error) throw error;
       await logActivity({
         action: "students_imported",
         entityType: "student",
@@ -110,7 +130,10 @@ function ImportPage() {
   if (!can("students.manage")) {
     return (
       <AppShell>
-        <PageHeader title="Bulk upload" description="You do not have permission to admit students." />
+        <PageHeader
+          title="Bulk upload"
+          description="You do not have permission to admit students."
+        />
       </AppShell>
     );
   }
@@ -180,7 +203,10 @@ function ImportPage() {
             <Badge className="bg-success text-success-foreground">{good.length} ready</Badge>
             {bad.length > 0 && <Badge variant="destructive">{bad.length} need fixing</Badge>}
             <div className="ml-auto">
-              <Button onClick={() => importAll.mutate()} disabled={good.length === 0 || importAll.isPending}>
+              <Button
+                onClick={() => importAll.mutate()}
+                disabled={good.length === 0 || importAll.isPending}
+              >
                 {importAll.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
                 Admit {good.length} students
               </Button>

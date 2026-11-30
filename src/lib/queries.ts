@@ -575,6 +575,7 @@ export const examSubjectsQuery = (examId: string) =>
       const { data, error } = await supabase
         .from("exam_subjects")
         .select("*")
+        .eq("is_active", true)
         .eq("exam_id", examId)
         .order("sort_order");
       if (error) throw error;
@@ -609,7 +610,7 @@ export const allExamSubjectsQuery = () =>
   queryOptions({
     queryKey: ["exam_subjects", "all"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("exam_subjects").select("*").order("sort_order");
+      const { data, error } = await supabase.from("exam_subjects").select("*").eq("is_active", true).order("sort_order");
       if (error) throw error;
       return (data ?? []) as unknown as ExamSubjectRow[];
     },
@@ -755,6 +756,7 @@ export type OvertimeRow = {
   id: string;
   teacher_id: string;
   work_date: string;
+  unit: string;
   hours: number;
   rate: number;
   amount: number;
@@ -767,7 +769,7 @@ export const overtimeQuery = () =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("staff_overtime")
-        .select("id, teacher_id, work_date, hours, rate, amount, note")
+        .select("id, teacher_id, work_date, unit, hours, rate, amount, note")
         .order("work_date", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as OvertimeRow[];

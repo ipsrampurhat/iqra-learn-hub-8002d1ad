@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -11,6 +12,7 @@ import { settingsQuery, teacherQuery } from "@/lib/queries";
 import { inr, shortDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/teachers/joining/$teacherId")({
+  head: () => pageHead("Staff joining letter", "Staff joining letter for IQRA Public Mission academic support centre."),
   component: JoiningLetterPage,
 });
 
@@ -68,7 +70,7 @@ function JoiningLetterPage() {
         }
       />
 
-      <div id="print-surface" className="mx-auto max-w-[210mm] bg-white p-10 text-black shadow-sm">
+      <div id="print-surface" className="mx-auto max-w-[210mm] bg-card p-10 text-foreground shadow-sm">
         <Letterhead title="Appointment & Joining Letter" />
         <div className="mt-6 flex justify-between text-sm">
           <p>Ref: {t.teacher_code}</p>
@@ -102,7 +104,7 @@ function JoiningLetterPage() {
         <ol className="mt-5 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
           <li>You will follow the rules, timings and discipline policy of the institution.</li>
           <li>You will take care of the safety and wellbeing of students during duty hours.</li>
-          <li>Either side may end this appointment with one month's written notice.</li>
+          <li>Any notice period and other employment terms will follow the separate agreement signed with the institution.</li>
           <li>Please bring copies of your ID proof and qualification certificates on joining.</li>
         </ol>
         <p className="mt-5 text-sm">

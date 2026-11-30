@@ -33,7 +33,13 @@ type ExamLike = {
   start_date: string | null;
 };
 
-type SubjectDraft = { id: string; name: string; max_marks: string; pass_marks: string; remove: boolean };
+type SubjectDraft = {
+  id: string;
+  name: string;
+  max_marks: string;
+  pass_marks: string;
+  remove: boolean;
+};
 
 export function EditExamDialog({
   open,
@@ -73,6 +79,17 @@ export function EditExamDialog({
   const save = useMutation({
     mutationFn: async () => {
       if (!form.name.trim()) throw new Error("Enter the exam name");
+      for (const s of subs.filter((x) => !x.remove)) {
+        if (
+          !s.name.trim() ||
+          !Number.isFinite(Number(s.max_marks)) ||
+          Number(s.max_marks) <= 0 ||
+          !Number.isFinite(Number(s.pass_marks)) ||
+          Number(s.pass_marks) < 0 ||
+          Number(s.pass_marks) > Number(s.max_marks)
+        )
+          throw new Error("Check subject names, full marks and pass marks");
+      }
       const { error } = await supabase
         .from("exams")
         .update({
@@ -86,9 +103,10 @@ export function EditExamDialog({
 
       for (const s of subs) {
         if (s.remove) {
-          const m = await supabase.from("exam_marks").delete().eq("exam_subject_id", s.id);
-          if (m.error) throw m.error;
-          const d = await supabase.from("exam_subjects").delete().eq("id", s.id);
+          const d = await supabase
+            .from("exam_subjects")
+            .update({ is_active: false })
+            .eq("id", s.id);
           if (d.error) throw d.error;
           continue;
         }
@@ -115,7 +133,7 @@ export function EditExamDialog({
       void queryClient.invalidateQueries({ queryKey: ["exams"] });
       void queryClient.invalidateQueries({ queryKey: ["exam_subjects"] });
       void queryClient.invalidateQueries({ queryKey: ["exam_marks", exam.id] });
-            toast.success("Exam updated");
+      toast.success("Exam updated");
       onOpenChange(false);
     },
     onError: (e: Error) => toast.error(e.message),
@@ -141,7 +159,10 @@ export function EditExamDialog({
           </div>
           <div className="space-y-1.5">
             <Label>Type</Label>
-            <Select value={form.exam_type} onValueChange={(v) => setForm({ ...form, exam_type: v })}>
+            <Select
+              value={form.exam_type}
+              onValueChange={(v) => setForm({ ...form, exam_type: v })}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -229,7 +250,7 @@ export function EditExamDialog({
           ))}
           {subs.some((s) => s.remove) && (
             <p className="text-xs text-destructive">
-              Removing a subject also removes the marks entered for it.
+              Removed subjects and their marks remain stored in history.
             </p>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/teachers/new")({
+  head: () => pageHead("New teacher", "New teacher for IQRA Public Mission academic support centre."),
   component: NewTeacherPage,
 });
 

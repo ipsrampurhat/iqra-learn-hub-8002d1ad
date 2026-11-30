@@ -69,14 +69,6 @@ export function AddChargeDialog({
         note: note.trim() || null,
       });
       if (error) throw error;
-      const { error: upErr } = await supabase
-        .from("fee_invoices")
-        .update({
-          extra_charges: Number(invoice.extra_charges ?? 0) + value,
-          total_amount: Number(invoice.total_amount) + value,
-        })
-        .eq("id", invoice.id);
-      if (upErr) throw upErr;
       await logActivity({
         action: "fee_charge_added",
         entityType: "fee_invoice",

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -16,17 +17,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Letterhead } from "@/components/print/Letterhead";
-import {
-  allInvoicesQuery,
-  allPaymentsLiteQuery,
-  classesQuery,
-  studentsQuery,
-} from "@/lib/queries";
+import { allInvoicesQuery, allPaymentsLiteQuery, classesQuery, studentsQuery } from "@/lib/queries";
 import { monthLabel, recentMonths } from "@/lib/fees";
 import { downloadFile, inr, shortDate, toCsv } from "@/lib/format";
 import { buildDueList } from "@/lib/dues";
 
 export const Route = createFileRoute("/_authenticated/fees/dues")({
+  head: () =>
+    pageHead("Fee due list", "Fee due list for IQRA Public Mission academic support centre."),
   component: DueListPage,
 });
 
@@ -52,13 +50,15 @@ function DueListPage() {
     const byId = new Map((students.data ?? []).map((s) => [s.id, s]));
     const q = term.trim().toLowerCase();
     return list
-      .map((d) => ({ ...d, student: byId.get(d.studentId) }))
-      .filter((d) => d.student)
-      .filter((d) => classId === "all" || d.student!.class_id === classId)
+      .flatMap((d) => {
+        const student = byId.get(d.studentId);
+        return student ? [{ ...d, student }] : [];
+      })
+      .filter((d) => classId === "all" || d.student.class_id === classId)
       .filter(
         (d) =>
           !q ||
-          [d.student!.full_name, d.student!.student_code, d.student!.guardian_mobile]
+          [d.student.full_name, d.student.student_code, d.student.guardian_mobile]
             .filter(Boolean)
             .some((v) => String(v).toLowerCase().includes(q)),
       )
@@ -72,11 +72,11 @@ function DueListPage() {
       `due-list-${month === "all" ? "all-months" : month.slice(0, 7)}.csv`,
       toCsv(
         rows.map((r) => ({
-          student_code: r.student!.student_code,
-          full_name: r.student!.full_name,
-          class: className(r.student!.class_id),
-          guardian: r.student!.guardian_name ?? r.student!.father_name ?? "",
-          mobile: r.student!.guardian_mobile ?? "",
+          student_code: r.student.student_code,
+          full_name: r.student.full_name,
+          class: className(r.student.class_id),
+          guardian: r.student.guardian_name ?? r.student.father_name ?? "",
+          mobile: r.student.guardian_mobile ?? "",
           months: r.months.map((m) => monthLabel(m)).join("; "),
           due: r.due,
         })),
@@ -165,7 +165,7 @@ function DueListPage() {
             {month === "all" ? "All months" : monthLabel(month)} · Printed {shortDate(new Date())}
           </p>
         </div>
-        <table className="w-full min-w-[46rem] text-sm">
+        <table className="w-full min-w-[46rem] print:min-w-0 print:text-xs text-sm">
           <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">#</th>
@@ -186,15 +186,15 @@ function DueListPage() {
                     params={{ studentId: r.studentId }}
                     className="font-medium hover:underline"
                   >
-                    {r.student!.full_name}
+                    {r.student.full_name}
                   </Link>
-                  <p className="num text-xs text-muted-foreground">{r.student!.student_code}</p>
+                  <p className="num text-xs text-muted-foreground">{r.student.student_code}</p>
                 </td>
-                <td className="px-4 py-2">{className(r.student!.class_id)}</td>
+                <td className="px-4 py-2">{className(r.student.class_id)}</td>
                 <td className="px-4 py-2">
-                  {r.student!.guardian_name ?? r.student!.father_name ?? "—"}
+                  {r.student.guardian_name ?? r.student.father_name ?? "—"}
                   <p className="num text-xs text-muted-foreground">
-                    {r.student!.guardian_mobile ?? "—"}
+                    {r.student.guardian_mobile ?? "—"}
                   </p>
                 </td>
                 <td className="px-4 py-2 text-xs">

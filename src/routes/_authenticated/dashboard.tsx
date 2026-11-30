@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -31,6 +32,7 @@ import { inr, shortDate } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => pageHead("Dashboard", "Dashboard for IQRA Public Mission academic support centre."),
   component: DashboardPage,
 });
 
