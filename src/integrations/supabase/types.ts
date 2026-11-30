@@ -1221,9 +1221,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_read_file: {
+        Args: { _bucket: string; _name: string }
+        Returns: boolean
+      }
+      can_see_class: { Args: { _class_id: string }; Returns: boolean }
       generate_receipt_no: { Args: { _year: number }; Returns: string }
       generate_student_code: { Args: { _year: number }; Returns: string }
       generate_teacher_code: { Args: { _year: number }; Returns: string }
+      has_any_role: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
