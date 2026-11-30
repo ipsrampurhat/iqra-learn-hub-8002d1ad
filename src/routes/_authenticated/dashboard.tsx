@@ -11,6 +11,7 @@ import {
   IdCard,
 } from "lucide-react";
 
+import { monthlyTotal } from "@/lib/students";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatCard } from "@/components/layout/StatCard";
@@ -48,12 +49,7 @@ function DashboardPage() {
   const monthlyExpected = active.reduce(
     (sum, s) =>
       sum +
-      Number(s.monthly_guide_fee) +
-      Number(s.extra_guide_fee) +
-      Number(s.traveling_fee) +
-      Number(s.hostel_fee) +
-      Number(s.other_fee) -
-      Number(s.discount),
+      monthlyTotal(s),
     0,
   );
   const currentSession = sessions.data?.find((s) => s.is_current);

@@ -135,6 +135,44 @@ export type Database = {
           },
         ]
       }
+      book_list_items: {
+        Row: {
+          class_id: string
+          created_at: string
+          id: string
+          price: number
+          publisher: string | null
+          sort_order: number
+          title: string
+        }
+        Insert: {
+          class_id: string
+          created_at?: string
+          id?: string
+          price?: number
+          publisher?: string | null
+          sort_order?: number
+          title: string
+        }
+        Update: {
+          class_id?: string
+          created_at?: string
+          id?: string
+          price?: number
+          publisher?: string | null
+          sort_order?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_list_items_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classes: {
         Row: {
           created_at: string
@@ -161,6 +199,72 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      enquiries: {
+        Row: {
+          address: string | null
+          child_name: string
+          class_wanted_id: string | null
+          created_at: string
+          created_by: string | null
+          current_school: string | null
+          follow_up_date: string | null
+          guardian_name: string | null
+          id: string
+          mobile: string | null
+          notes: string | null
+          source: string | null
+          status: string
+          student_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          child_name: string
+          class_wanted_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_school?: string | null
+          follow_up_date?: string | null
+          guardian_name?: string | null
+          id?: string
+          mobile?: string | null
+          notes?: string | null
+          source?: string | null
+          status?: string
+          student_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          child_name?: string
+          class_wanted_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_school?: string | null
+          follow_up_date?: string | null
+          guardian_name?: string | null
+          id?: string
+          mobile?: string | null
+          notes?: string | null
+          source?: string | null
+          status?: string
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enquiries_class_wanted_id_fkey"
+            columns: ["class_wanted_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enquiries_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       exam_marks: {
         Row: {
@@ -309,21 +413,107 @@ export type Database = {
           },
         ]
       }
+      expense_categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      expenses: {
+        Row: {
+          amount: number
+          category_id: string
+          created_at: string
+          created_by: string | null
+          created_by_name: string | null
+          id: string
+          mode: string
+          note: string | null
+          paid_to: string | null
+          salary_payment_id: string | null
+          spent_on: string
+        }
+        Insert: {
+          amount?: number
+          category_id: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          id?: string
+          mode?: string
+          note?: string | null
+          paid_to?: string | null
+          salary_payment_id?: string | null
+          spent_on?: string
+        }
+        Update: {
+          amount?: number
+          category_id?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
+          id?: string
+          mode?: string
+          note?: string | null
+          paid_to?: string | null
+          salary_payment_id?: string | null
+          spent_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_salary_payment_id_fkey"
+            columns: ["salary_payment_id"]
+            isOneToOne: false
+            referencedRelation: "salary_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_invoices: {
         Row: {
+          abacus_fee: number
           class_id: string | null
           created_at: string
           created_by: string | null
           discount: number
+          drawing_fee: number
           due_date: string | null
+          extra_charges: number
           extra_guide_fee: number
           guide_fee: number
           hostel_fee: number
           id: string
+          karate_fee: number
           notes: string | null
           other_fee: number
           period_month: string
           session_id: string | null
+          special_coaching_fee: number
           status: string
           student_id: string
           total_amount: number
@@ -331,19 +521,24 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          abacus_fee?: number
           class_id?: string | null
           created_at?: string
           created_by?: string | null
           discount?: number
+          drawing_fee?: number
           due_date?: string | null
+          extra_charges?: number
           extra_guide_fee?: number
           guide_fee?: number
           hostel_fee?: number
           id?: string
+          karate_fee?: number
           notes?: string | null
           other_fee?: number
           period_month: string
           session_id?: string | null
+          special_coaching_fee?: number
           status?: string
           student_id: string
           total_amount?: number
@@ -351,19 +546,24 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          abacus_fee?: number
           class_id?: string | null
           created_at?: string
           created_by?: string | null
           discount?: number
+          drawing_fee?: number
           due_date?: string | null
+          extra_charges?: number
           extra_guide_fee?: number
           guide_fee?: number
           hostel_fee?: number
           id?: string
+          karate_fee?: number
           notes?: string | null
           other_fee?: number
           period_month?: string
           session_id?: string | null
+          special_coaching_fee?: number
           status?: string
           student_id?: string
           total_amount?: number
@@ -580,6 +780,44 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_extra_charges: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          head: string
+          id: string
+          invoice_id: string
+          note: string | null
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          head: string
+          id?: string
+          invoice_id: string
+          note?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          head?: string
+          id?: string
+          invoice_id?: string
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_extra_charges_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "fee_invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_settings: {
         Row: {
           address: string | null
@@ -591,6 +829,9 @@ export type Database = {
           logo_url: string | null
           mobile: string | null
           org_name: string
+          pin_code: string | null
+          reg_no: string | null
+          run_by: string | null
           tagline: string
           updated_at: string
           whatsapp: string | null
@@ -605,6 +846,9 @@ export type Database = {
           logo_url?: string | null
           mobile?: string | null
           org_name?: string
+          pin_code?: string | null
+          reg_no?: string | null
+          run_by?: string | null
           tagline?: string
           updated_at?: string
           whatsapp?: string | null
@@ -619,6 +863,9 @@ export type Database = {
           logo_url?: string | null
           mobile?: string | null
           org_name?: string
+          pin_code?: string | null
+          reg_no?: string | null
+          run_by?: string | null
           tagline?: string
           updated_at?: string
           whatsapp?: string | null
@@ -666,6 +913,68 @@ export type Database = {
         }
         Relationships: []
       }
+      salary_payments: {
+        Row: {
+          base_amount: number
+          created_at: string
+          deductions: number
+          id: string
+          mode: string
+          net_amount: number
+          overtime_amount: number
+          paid_by: string | null
+          paid_by_name: string | null
+          paid_on: string
+          period_month: string
+          reference: string | null
+          remarks: string | null
+          slip_no: string
+          teacher_id: string
+        }
+        Insert: {
+          base_amount?: number
+          created_at?: string
+          deductions?: number
+          id?: string
+          mode?: string
+          net_amount?: number
+          overtime_amount?: number
+          paid_by?: string | null
+          paid_by_name?: string | null
+          paid_on?: string
+          period_month: string
+          reference?: string | null
+          remarks?: string | null
+          slip_no: string
+          teacher_id: string
+        }
+        Update: {
+          base_amount?: number
+          created_at?: string
+          deductions?: number
+          id?: string
+          mode?: string
+          net_amount?: number
+          overtime_amount?: number
+          paid_by?: string | null
+          paid_by_name?: string | null
+          paid_on?: string
+          period_month?: string
+          reference?: string | null
+          remarks?: string | null
+          slip_no?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "salary_payments_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sections: {
         Row: {
           class_id: string
@@ -691,6 +1000,50 @@ export type Database = {
             columns: ["class_id"]
             isOneToOne: false
             referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_overtime: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          hours: number
+          id: string
+          note: string | null
+          rate: number
+          teacher_id: string
+          work_date: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          hours?: number
+          id?: string
+          note?: string | null
+          rate?: number
+          teacher_id: string
+          work_date?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          hours?: number
+          id?: string
+          note?: string | null
+          rate?: number
+          teacher_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_overtime_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
             referencedColumns: ["id"]
           },
         ]
@@ -802,6 +1155,7 @@ export type Database = {
       }
       students: {
         Row: {
+          abacus_fee: number
           admission_date: string
           archived_at: string | null
           bus_number: string | null
@@ -811,6 +1165,7 @@ export type Database = {
           discount: number
           district: string | null
           dob: string | null
+          drawing_fee: number
           drop_stop_id: string | null
           drop_time: string | null
           extra_guide_fee: number
@@ -826,6 +1181,7 @@ export type Database = {
           guardian_relation: string | null
           hostel_fee: number
           id: string
+          karate_fee: number
           monthly_guide_fee: number
           mother_name: string | null
           notes: string | null
@@ -841,6 +1197,7 @@ export type Database = {
           route_id: string | null
           section_id: string | null
           session_id: string | null
+          special_coaching_fee: number
           status: string
           student_code: string
           transport_required: boolean
@@ -850,6 +1207,7 @@ export type Database = {
           whatsapp_number: string | null
         }
         Insert: {
+          abacus_fee?: number
           admission_date?: string
           archived_at?: string | null
           bus_number?: string | null
@@ -859,6 +1217,7 @@ export type Database = {
           discount?: number
           district?: string | null
           dob?: string | null
+          drawing_fee?: number
           drop_stop_id?: string | null
           drop_time?: string | null
           extra_guide_fee?: number
@@ -874,6 +1233,7 @@ export type Database = {
           guardian_relation?: string | null
           hostel_fee?: number
           id?: string
+          karate_fee?: number
           monthly_guide_fee?: number
           mother_name?: string | null
           notes?: string | null
@@ -889,6 +1249,7 @@ export type Database = {
           route_id?: string | null
           section_id?: string | null
           session_id?: string | null
+          special_coaching_fee?: number
           status?: string
           student_code: string
           transport_required?: boolean
@@ -898,6 +1259,7 @@ export type Database = {
           whatsapp_number?: string | null
         }
         Update: {
+          abacus_fee?: number
           admission_date?: string
           archived_at?: string | null
           bus_number?: string | null
@@ -907,6 +1269,7 @@ export type Database = {
           discount?: number
           district?: string | null
           dob?: string | null
+          drawing_fee?: number
           drop_stop_id?: string | null
           drop_time?: string | null
           extra_guide_fee?: number
@@ -922,6 +1285,7 @@ export type Database = {
           guardian_relation?: string | null
           hostel_fee?: number
           id?: string
+          karate_fee?: number
           monthly_guide_fee?: number
           mother_name?: string | null
           notes?: string | null
@@ -937,6 +1301,7 @@ export type Database = {
           route_id?: string | null
           section_id?: string | null
           session_id?: string | null
+          special_coaching_fee?: number
           status?: string
           student_code?: string
           transport_required?: boolean
@@ -1227,6 +1592,7 @@ export type Database = {
       }
       can_see_class: { Args: { _class_id: string }; Returns: boolean }
       generate_receipt_no: { Args: { _year: number }; Returns: string }
+      generate_salary_slip_no: { Args: { _year: number }; Returns: string }
       generate_student_code: { Args: { _year: number }; Returns: string }
       generate_teacher_code: { Args: { _year: number }; Returns: string }
       has_any_role: { Args: { _user_id: string }; Returns: boolean }

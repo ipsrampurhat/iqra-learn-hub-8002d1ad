@@ -42,6 +42,9 @@ export type OrgSettings = {
   current_session_id: string | null;
   fee_due_day: number;
   late_fee_per_day: number;
+  run_by: string | null;
+  reg_no: string | null;
+  pin_code: string | null;
 };
 
 export type StudentRow = {
@@ -84,6 +87,10 @@ export type StudentRow = {
   hostel_fee: number;
   other_fee: number;
   discount: number;
+  drawing_fee: number;
+  abacus_fee: number;
+  karate_fee: number;
+  special_coaching_fee: number;
   status: string;
   notes: string | null;
   created_at: string;
@@ -313,6 +320,11 @@ export type InvoiceRow = {
   hostel_fee: number;
   other_fee: number;
   discount: number;
+  drawing_fee: number;
+  abacus_fee: number;
+  karate_fee: number;
+  special_coaching_fee: number;
+  extra_charges: number;
   total_amount: number;
   due_date: string | null;
   status: string;
@@ -600,5 +612,205 @@ export const allExamSubjectsQuery = () =>
       const { data, error } = await supabase.from("exam_subjects").select("*").order("sort_order");
       if (error) throw error;
       return (data ?? []) as unknown as ExamSubjectRow[];
+    },
+  });
+
+/** Every bill (newest month first) — used by the due list and reports. */
+export const allInvoicesQuery = () =>
+  queryOptions({
+    queryKey: ["fee_invoices", "all"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("fee_invoices")
+        .select("*")
+        .order("period_month", { ascending: false })
+        .limit(5000);
+      if (error) throw error;
+      return (data ?? []) as unknown as InvoiceRow[];
+    },
+  });
+
+/** Every non-cancelled payment amount linked to a bill. */
+export const allPaymentsLiteQuery = () =>
+  queryOptions({
+    queryKey: ["fee_payments", "lite"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("fee_payments")
+        .select("id, invoice_id, amount, paid_on, is_cancelled")
+        .eq("is_cancelled", false)
+        .limit(10000);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+export type ExtraChargeRow = {
+  id: string;
+  invoice_id: string;
+  head: string;
+  amount: number;
+  note: string | null;
+  created_at: string;
+};
+
+export const invoiceChargesQuery = (invoiceIds: string[]) =>
+  queryOptions({
+    queryKey: ["invoice_extra_charges", invoiceIds],
+    enabled: invoiceIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("invoice_extra_charges")
+        .select("*")
+        .in("invoice_id", invoiceIds)
+        .order("created_at");
+      if (error) throw error;
+      return (data ?? []) as unknown as ExtraChargeRow[];
+    },
+  });
+
+export type BookRow = {
+  id: string;
+  class_id: string;
+  title: string;
+  publisher: string | null;
+  price: number;
+  sort_order: number;
+};
+
+export const booksQuery = () =>
+  queryOptions({
+    queryKey: ["book_list_items"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("book_list_items")
+        .select("id, class_id, title, publisher, price, sort_order")
+        .order("sort_order")
+        .order("title");
+      if (error) throw error;
+      return (data ?? []) as unknown as BookRow[];
+    },
+  });
+
+export type EnquiryRow = {
+  id: string;
+  child_name: string;
+  guardian_name: string | null;
+  mobile: string | null;
+  class_wanted_id: string | null;
+  current_school: string | null;
+  address: string | null;
+  source: string | null;
+  follow_up_date: string | null;
+  status: string;
+  notes: string | null;
+  student_id: string | null;
+  created_at: string;
+};
+
+export const enquiriesQuery = () =>
+  queryOptions({
+    queryKey: ["enquiries"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("enquiries")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as EnquiryRow[];
+    },
+  });
+
+export type SalaryRow = {
+  id: string;
+  slip_no: string;
+  teacher_id: string;
+  period_month: string;
+  base_amount: number;
+  overtime_amount: number;
+  deductions: number;
+  net_amount: number;
+  mode: string;
+  reference: string | null;
+  paid_on: string;
+  remarks: string | null;
+  paid_by_name: string | null;
+  created_at: string;
+};
+
+export const salariesQuery = () =>
+  queryOptions({
+    queryKey: ["salary_payments"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("salary_payments")
+        .select("*")
+        .order("period_month", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as SalaryRow[];
+    },
+  });
+
+export type OvertimeRow = {
+  id: string;
+  teacher_id: string;
+  work_date: string;
+  hours: number;
+  rate: number;
+  amount: number;
+  note: string | null;
+};
+
+export const overtimeQuery = () =>
+  queryOptions({
+    queryKey: ["staff_overtime"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("staff_overtime")
+        .select("id, teacher_id, work_date, hours, rate, amount, note")
+        .order("work_date", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as OvertimeRow[];
+    },
+  });
+
+export type ExpenseCategoryRow = { id: string; name: string; sort_order: number; is_active: boolean };
+export type ExpenseRow = {
+  id: string;
+  category_id: string;
+  amount: number;
+  spent_on: string;
+  paid_to: string | null;
+  mode: string;
+  note: string | null;
+  salary_payment_id: string | null;
+  created_by_name: string | null;
+  created_at: string;
+};
+
+export const expenseCategoriesQuery = () =>
+  queryOptions({
+    queryKey: ["expense_categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("expense_categories")
+        .select("id, name, sort_order, is_active")
+        .order("sort_order");
+      if (error) throw error;
+      return (data ?? []) as unknown as ExpenseCategoryRow[];
+    },
+  });
+
+export const expensesQuery = () =>
+  queryOptions({
+    queryKey: ["expenses"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("expenses")
+        .select("*")
+        .order("spent_on", { ascending: false })
+        .limit(5000);
+      if (error) throw error;
+      return (data ?? []) as unknown as ExpenseRow[];
     },
   });

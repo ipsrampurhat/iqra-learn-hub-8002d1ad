@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, FilePlus2, Loader2, Receipt, Search } from "lucide-react";
+import { Download, FilePlus2, Loader2, Receipt, Search, Plus } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CollectPaymentDialog } from "@/components/fees/CollectPaymentDialog";
+import { AddChargeDialog } from "@/components/fees/AddChargeDialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
   classesQuery,
@@ -51,6 +52,7 @@ function FeesPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [collectFor, setCollectFor] = useState<string | null>(null);
+  const [chargeFor, setChargeFor] = useState<string | null>(null);
 
   const students = useQuery(studentsQuery());
   const classes = useQuery(classesQuery());
@@ -258,7 +260,12 @@ function FeesPage() {
                     <Badge className="bg-success text-success-foreground">Paid</Badge>
                   )}
                 </td>
-                <td className="px-4 py-2.5 text-right">
+                <td className="space-x-2 whitespace-nowrap px-4 py-2.5 text-right">
+                  {can("fees.manage") && r.invoice && (
+                    <Button size="sm" variant="ghost" onClick={() => setChargeFor(r.student.id)}>
+                      <Plus className="mr-1 size-4" /> Charge
+                    </Button>
+                  )}
                   {can("fees.manage") && r.invoice && r.due > 0 && (
                     <Button size="sm" variant="outline" onClick={() => setCollectFor(r.student.id)}>
                       <Receipt className="mr-2 size-4" /> Collect
@@ -303,6 +310,13 @@ function FeesPage() {
           )}
         </ul>
       </section>
+
+      <AddChargeDialog
+        open={!!chargeFor}
+        onOpenChange={(open) => setChargeFor(open ? chargeFor : null)}
+        invoice={rows.find((r) => r.student.id === chargeFor)?.invoice ?? null}
+        student={rows.find((r) => r.student.id === chargeFor)?.student ?? null}
+      />
 
       <CollectPaymentDialog
         open={!!collectFor}

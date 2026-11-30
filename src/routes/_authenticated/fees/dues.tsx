@@ -1,0 +1,228 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Download, Printer, Search } from "lucide-react";
+
+import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { StatCard } from "@/components/layout/StatCard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Letterhead } from "@/components/print/Letterhead";
+import {
+  allInvoicesQuery,
+  allPaymentsLiteQuery,
+  classesQuery,
+  studentsQuery,
+} from "@/lib/queries";
+import { monthLabel, recentMonths } from "@/lib/fees";
+import { downloadFile, inr, shortDate, toCsv } from "@/lib/format";
+import { buildDueList } from "@/lib/dues";
+
+export const Route = createFileRoute("/_authenticated/fees/dues")({
+  component: DueListPage,
+});
+
+function DueListPage() {
+  const [classId, setClassId] = useState("all");
+  const [month, setMonth] = useState("all");
+  const [term, setTerm] = useState("");
+
+  const students = useQuery(studentsQuery());
+  const classes = useQuery(classesQuery());
+  const invoices = useQuery(allInvoicesQuery());
+  const payments = useQuery(allPaymentsLiteQuery());
+
+  const className = (id: string | null) =>
+    classes.data?.find((c) => c.id === id)?.name ?? "Unassigned";
+
+  const rows = useMemo(() => {
+    const list = buildDueList(
+      invoices.data ?? [],
+      (payments.data ?? []).map((p) => ({ invoice_id: p.invoice_id, amount: Number(p.amount) })),
+      month === "all" ? null : month,
+    );
+    const byId = new Map((students.data ?? []).map((s) => [s.id, s]));
+    const q = term.trim().toLowerCase();
+    return list
+      .map((d) => ({ ...d, student: byId.get(d.studentId) }))
+      .filter((d) => d.student)
+      .filter((d) => classId === "all" || d.student!.class_id === classId)
+      .filter(
+        (d) =>
+          !q ||
+          [d.student!.full_name, d.student!.student_code, d.student!.guardian_mobile]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q)),
+      )
+      .sort((a, b) => b.due - a.due);
+  }, [invoices.data, payments.data, students.data, month, classId, term]);
+
+  const totalDue = rows.reduce((s, r) => s + r.due, 0);
+
+  const exportCsv = () =>
+    downloadFile(
+      `due-list-${month === "all" ? "all-months" : month.slice(0, 7)}.csv`,
+      toCsv(
+        rows.map((r) => ({
+          student_code: r.student!.student_code,
+          full_name: r.student!.full_name,
+          class: className(r.student!.class_id),
+          guardian: r.student!.guardian_name ?? r.student!.father_name ?? "",
+          mobile: r.student!.guardian_mobile ?? "",
+          months: r.months.map((m) => monthLabel(m)).join("; "),
+          due: r.due,
+        })),
+        [
+          { key: "student_code", label: "Student ID" },
+          { key: "full_name", label: "Name" },
+          { key: "class", label: "Class" },
+          { key: "guardian", label: "Guardian" },
+          { key: "mobile", label: "Mobile" },
+          { key: "months", label: "Months due" },
+          { key: "due", label: "Amount due" },
+        ],
+      ),
+    );
+
+  return (
+    <AppShell>
+      <PageHeader
+        eyebrow="Fees"
+        title="Due list"
+        description="Every student who still owes fees, with the months unpaid."
+        actions={
+          <>
+            <Button variant="outline" onClick={exportCsv}>
+              <Download className="mr-2 size-4" /> Download
+            </Button>
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer className="mr-2 size-4" /> Print
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        <StatCard label="Students with dues" value={String(rows.length)} />
+        <StatCard label="Total due" value={inr(totalDue)} />
+        <StatCard
+          label="Months covered"
+          value={month === "all" ? "All months" : monthLabel(month)}
+        />
+      </div>
+
+      <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Search name, ID or mobile"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+          />
+        </div>
+        <Select value={classId} onValueChange={setClassId}>
+          <SelectTrigger aria-label="Class">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All classes</SelectItem>
+            {(classes.data ?? []).map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={month} onValueChange={setMonth}>
+          <SelectTrigger aria-label="Month">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All months</SelectItem>
+            {recentMonths(18).map((m) => (
+              <SelectItem key={m} value={m}>
+                {monthLabel(m)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div id="print-surface" className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="hidden p-4 print:block">
+          <Letterhead title="Fee due list" />
+          <p className="mt-2 text-center text-xs">
+            {classId === "all" ? "All classes" : className(classId)} ·{" "}
+            {month === "all" ? "All months" : monthLabel(month)} · Printed {shortDate(new Date())}
+          </p>
+        </div>
+        <table className="w-full min-w-[46rem] text-sm">
+          <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
+            <tr>
+              <th className="px-4 py-2.5 font-medium">#</th>
+              <th className="px-4 py-2.5 font-medium">Student</th>
+              <th className="px-4 py-2.5 font-medium">Class</th>
+              <th className="px-4 py-2.5 font-medium">Guardian · Mobile</th>
+              <th className="px-4 py-2.5 font-medium">Months due</th>
+              <th className="px-4 py-2.5 text-right font-medium">Amount due</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {rows.map((r, i) => (
+              <tr key={r.studentId}>
+                <td className="num px-4 py-2 text-muted-foreground">{i + 1}</td>
+                <td className="px-4 py-2">
+                  <Link
+                    to="/students/$studentId"
+                    params={{ studentId: r.studentId }}
+                    className="font-medium hover:underline"
+                  >
+                    {r.student!.full_name}
+                  </Link>
+                  <p className="num text-xs text-muted-foreground">{r.student!.student_code}</p>
+                </td>
+                <td className="px-4 py-2">{className(r.student!.class_id)}</td>
+                <td className="px-4 py-2">
+                  {r.student!.guardian_name ?? r.student!.father_name ?? "—"}
+                  <p className="num text-xs text-muted-foreground">
+                    {r.student!.guardian_mobile ?? "—"}
+                  </p>
+                </td>
+                <td className="px-4 py-2 text-xs">
+                  {r.months.map((m) => monthLabel(m)).join(", ")}
+                </td>
+                <td className="num px-4 py-2 text-right font-semibold">{inr(r.due)}</td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
+                  {invoices.isPending ? "Loading…" : "No dues — every bill in this view is paid."}
+                </td>
+              </tr>
+            )}
+          </tbody>
+          {rows.length > 0 && (
+            <tfoot>
+              <tr className="border-t border-border font-semibold">
+                <td colSpan={5} className="px-4 py-2.5">
+                  Total
+                </td>
+                <td className="num px-4 py-2.5 text-right">{inr(totalDue)}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </AppShell>
+  );
+}

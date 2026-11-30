@@ -84,7 +84,10 @@ export type Permission =
   | "users.manage"
   | "activity.view"
   | "dashboard.admin"
-  | "portal.view";
+  | "portal.view"
+  | "enquiries.manage"
+  | "salaries.manage"
+  | "expenses.manage";
 
 const ADMIN_PERMS: Permission[] = [
   "students.view",
@@ -105,6 +108,9 @@ const ADMIN_PERMS: Permission[] = [
   "reports.view",
   "activity.view",
   "dashboard.admin",
+  "enquiries.manage",
+  "salaries.manage",
+  "expenses.manage",
 ];
 
 const PERMISSIONS: Record<AppRole, Permission[]> = {
@@ -116,6 +122,8 @@ const PERMISSIONS: Record<AppRole, Permission[]> = {
     "fees.manage",
     "reports.view",
     "dashboard.admin",
+    "salaries.manage",
+    "expenses.manage",
   ],
   teacher: [
     "students.view",

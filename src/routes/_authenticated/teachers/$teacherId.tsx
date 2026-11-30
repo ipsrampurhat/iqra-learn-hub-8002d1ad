@@ -3,7 +3,7 @@ import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { ArrowLeft, Archive, Pencil, Printer, RotateCcw } from "lucide-react";
+import { ArrowLeft, Archive, Pencil, Printer, RotateCcw, FileText } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -148,6 +148,11 @@ function TeacherDetailPage() {
             <Button variant="outline" onClick={() => window.print()}>
               <Printer className="mr-2 size-4" /> Print ID card
             </Button>
+            <Button asChild variant="outline">
+              <Link to="/teachers/joining/$teacherId" params={{ teacherId: t.id }}>
+                <FileText className="mr-2 size-4" /> Joining letter
+              </Link>
+            </Button>
             {can("teachers.manage") && (
               <>
                 <Button variant="outline" onClick={() => setEditing(true)}>
@@ -284,6 +289,9 @@ function TeacherIdCard({
     void QRCode.toDataURL(teacher.teacher_code, { margin: 0, width: 200 }).then(setQr);
   }, [teacher.teacher_code]);
 
+  const org = useQuery(settingsQuery()).data;
+  const regLine = org?.reg_no ? `Govt. Reg. No ${org.reg_no}` : (org?.run_by ?? null);
+
   return (
     <div id="print-surface" className="rounded-lg border border-border bg-card p-3">
       <div className="overflow-hidden rounded-md border border-border">
@@ -296,6 +304,9 @@ function TeacherIdCard({
             <p className="truncate text-[0.55rem] uppercase tracking-[0.12em] text-primary-foreground/70">
               Staff Identity Card
             </p>
+            {regLine && (
+              <p className="truncate text-[0.5rem] text-primary-foreground/70">{regLine}</p>
+            )}
           </div>
         </div>
         <div className="flex gap-3 bg-card p-3">
@@ -317,9 +328,12 @@ function TeacherIdCard({
           </div>
           {qr && <img src={qr} alt="" className="size-14 shrink-0 self-end" />}
         </div>
-        <div className="border-t border-border bg-muted px-3 py-1.5">
-          <p className="truncate text-[0.55rem] text-muted-foreground">
+        <div className="flex items-end justify-between gap-2 border-t border-border bg-muted px-3 py-1.5">
+          <p className="min-w-0 truncate text-[0.55rem] text-muted-foreground">
             {orgAddress ?? "Address not set"} {orgMobile ? `· ${orgMobile}` : ""}
+          </p>
+          <p className="shrink-0 border-t border-foreground/40 text-[0.5rem] text-muted-foreground">
+            Authorised sign
           </p>
         </div>
       </div>

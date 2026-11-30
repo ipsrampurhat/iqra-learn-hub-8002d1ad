@@ -7,17 +7,17 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Logo } from "@/components/brand/Logo";
+import { Letterhead } from "@/components/print/Letterhead";
 import { supabase } from "@/integrations/supabase/client";
 import {
   classesQuery,
   paymentQuery,
-  settingsQuery,
   studentInvoicesQuery,
   studentQuery,
+  invoiceChargesQuery,
 } from "@/lib/queries";
 import { inr, shortDate } from "@/lib/format";
-import { modeLabel, monthLabel } from "@/lib/fees";
+import { MONTHLY_HEADS, modeLabel, monthLabel } from "@/lib/fees";
 import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
 
@@ -31,7 +31,6 @@ function ReceiptPage() {
   const queryClient = useQueryClient();
 
   const payment = useQuery(paymentQuery(paymentId));
-  const settings = useQuery(settingsQuery());
   const classes = useQuery(classesQuery());
   const student = useQuery({
     ...studentQuery(payment.data?.student_id ?? ""),
@@ -41,8 +40,17 @@ function ReceiptPage() {
     ...studentInvoicesQuery(payment.data?.student_id ?? ""),
     enabled: !!payment.data?.student_id,
   });
-  const invoiceMonth =
-    invoices.data?.find((i) => i.id === payment.data?.invoice_id)?.period_month ?? null;
+  const invoice = invoices.data?.find((i) => i.id === payment.data?.invoice_id) ?? null;
+  const invoiceMonth = invoice?.period_month ?? null;
+  const charges = useQuery(invoiceChargesQuery(invoice ? [invoice.id] : []));
+  const billLines: [string, number][] = invoice
+    ? [
+        ...MONTHLY_HEADS.map(
+          (h) => [h.label, Number(invoice[h.invoiceKey as keyof typeof invoice] ?? 0)] as [string, number],
+        ).filter(([, v]) => v > 0),
+        ...(charges.data ?? []).map((c) => [c.head, Number(c.amount)] as [string, number]),
+      ]
+    : [];
 
 
   const cancel = useMutation({
@@ -87,7 +95,6 @@ function ReceiptPage() {
     );
   }
 
-  const org = settings.data;
   const s = student.data;
   const className = classes.data?.find((c) => c.id === s?.class_id)?.name ?? "—";
 
@@ -123,24 +130,11 @@ function ReceiptPage() {
       )}
 
       <div id="print-surface" className="mx-auto max-w-2xl rounded-lg border border-border bg-card p-6">
-        <header className="flex items-start gap-3 border-b border-border pb-4">
-          <Logo size={44} />
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg font-semibold leading-tight">
-              {org?.org_name ?? "IQRA Public Mission"}
-            </h2>
-            <p className="text-xs text-muted-foreground">{org?.tagline}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {org?.address ?? ""}
-              {org?.mobile ? ` · ${org.mobile}` : ""}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="label-caps">Fee receipt</p>
-            <p className="num text-sm font-semibold text-primary">{p.receipt_no}</p>
-            <p className="num text-xs text-muted-foreground">{shortDate(p.paid_on)}</p>
-          </div>
-        </header>
+        <Letterhead title="Fee receipt" />
+        <div className="flex items-center justify-between pt-3 text-sm">
+          <p className="num font-semibold text-primary">{p.receipt_no}</p>
+          <p className="num text-muted-foreground">{shortDate(p.paid_on)}</p>
+        </div>
 
         <dl className="grid gap-x-6 gap-y-2 py-4 text-sm sm:grid-cols-2">
           <Row label="Student" value={s?.full_name ?? "—"} />
@@ -159,12 +153,35 @@ function ReceiptPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            <tr>
-              <td className="py-2">
-                Monthly fee{invoiceMonth ? ` — ${monthLabel(invoiceMonth)}` : ""}
-              </td>
-              <td className="num py-2 text-right">{inr(p.amount)}</td>
-            </tr>
+            {billLines.length === 0 ? (
+              <tr>
+                <td className="py-2">
+                  Monthly fee{invoiceMonth ? ` — ${monthLabel(invoiceMonth)}` : ""}
+                </td>
+                <td className="num py-2 text-right">{inr(p.amount)}</td>
+              </tr>
+            ) : (
+              <>
+                {billLines.map(([label, value], i) => (
+                  <tr key={`${label}-${i}`}>
+                    <td className="py-1.5">{label}</td>
+                    <td className="num py-1.5 text-right">{inr(value)}</td>
+                  </tr>
+                ))}
+                {invoice && Number(invoice.discount) > 0 && (
+                  <tr>
+                    <td className="py-1.5">Discount / concession</td>
+                    <td className="num py-1.5 text-right">− {inr(invoice.discount)}</td>
+                  </tr>
+                )}
+                <tr className="font-medium">
+                  <td className="py-1.5">
+                    Bill total{invoiceMonth ? ` — ${monthLabel(invoiceMonth)}` : ""}
+                  </td>
+                  <td className="num py-1.5 text-right">{inr(invoice?.total_amount ?? 0)}</td>
+                </tr>
+              </>
+            )}
           </tbody>
           <tfoot>
             <tr className="border-t border-border font-semibold">

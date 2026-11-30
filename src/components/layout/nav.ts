@@ -12,6 +12,12 @@ import {
   ShieldCheck,
   History,
   Home,
+  FileUp,
+  ClipboardList,
+  ReceiptText,
+  BookMarked,
+  Banknote,
+  PiggyBank,
 } from "lucide-react";
 import type { Permission } from "@/lib/roles";
 
@@ -44,6 +50,8 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Students", to: "/students", icon: Users, permission: "students.view" },
       { label: "New Admission", to: "/students/new", icon: UserPlus, permission: "students.manage" },
+      { label: "Bulk Upload", to: "/students/import", icon: FileUp, permission: "students.manage" },
+      { label: "Enquiries", to: "/enquiries", icon: ClipboardList, permission: "enquiries.manage" },
       { label: "Teachers", to: "/teachers", icon: GraduationCap, permission: "teachers.view" },
       { label: "New Teacher", to: "/teachers/new", icon: UserPlus, permission: "teachers.manage" },
     ],
@@ -51,7 +59,11 @@ export const NAV: NavGroup[] = [
   {
     title: "Operations",
     items: [
-      { label: "Fees & Receipts", to: "/fees", icon: Wallet, permission: "fees.view" },
+      { label: "Fees & Receipts", to: "/fees", icon: Wallet, permission: "fees.view", exact: true },
+      { label: "Due List", to: "/fees/dues", icon: ReceiptText, permission: "fees.view" },
+      { label: "Book List", to: "/fees/books", icon: BookMarked, permission: "fees.view" },
+      { label: "Salaries", to: "/salaries", icon: Banknote, permission: "salaries.manage" },
+      { label: "Expenses", to: "/expenses", icon: PiggyBank, permission: "expenses.manage" },
       { label: "Transport", to: "/transport", icon: Bus, permission: "transport.view" },
       { label: "Attendance", to: "/attendance", icon: CalendarCheck, permission: "attendance.view" },
       { label: "Homework", to: "/homework", icon: BookOpen, permission: "homework.view" },

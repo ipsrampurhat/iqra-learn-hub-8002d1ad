@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Eye, EyeOff, Loader2, Plus, Printer, Save } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2, Plus, Printer, Save, Pencil } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Logo } from "@/components/brand/Logo";
+import { EditExamDialog } from "@/components/exams/EditExamDialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
   classesQuery,
@@ -55,6 +56,7 @@ function ExamDetailPage() {
   const [subjectOpen, setSubjectOpen] = useState(false);
   const [subjectForm, setSubjectForm] = useState({ name: "", max_marks: "100", pass_marks: "33" });
   const [printing, setPrinting] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   const roster = useMemo(
     () =>
@@ -201,6 +203,9 @@ function ExamDetailPage() {
             </Button>
             {editable && (
               <>
+                <Button variant="outline" onClick={() => setEditOpen(true)}>
+                  <Pencil className="mr-2 size-4" /> Edit exam
+                </Button>
                 <Button variant="outline" onClick={() => setSubjectOpen(true)}>
                   <Plus className="mr-2 size-4" /> Add subject
                 </Button>
@@ -234,6 +239,9 @@ function ExamDetailPage() {
           </>
         }
       />
+      {editable && (
+        <EditExamDialog open={editOpen} onOpenChange={setEditOpen} exam={e} subjects={subs} />
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {e.is_published ? (

@@ -15,6 +15,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { sessionsQuery, settingsQuery } from "@/lib/queries";
 import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
+import { removeStored, uploadTo } from "@/lib/storage";
+import { Logo } from "@/components/brand/Logo";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
@@ -35,6 +37,9 @@ function SettingsPage() {
     email: "",
     fee_due_day: "10",
     late_fee_per_day: "0",
+    run_by: "",
+    reg_no: "",
+    pin_code: "",
   });
   const [newSession, setNewSession] = useState("");
 
@@ -50,6 +55,9 @@ function SettingsPage() {
       email: s.email ?? "",
       fee_due_day: String(s.fee_due_day ?? 10),
       late_fee_per_day: String(s.late_fee_per_day ?? 0),
+      run_by: s.run_by ?? "",
+      reg_no: s.reg_no ?? "",
+      pin_code: s.pin_code ?? "",
     });
   }, [settings.data]);
 
@@ -65,6 +73,9 @@ function SettingsPage() {
         email: form.email || null,
         fee_due_day: Number(form.fee_due_day) || 10,
         late_fee_per_day: Number(form.late_fee_per_day) || 0,
+        run_by: form.run_by || null,
+        reg_no: form.reg_no || null,
+        pin_code: form.pin_code || null,
       });
       if (error) throw error;
       await logActivity({ action: "settings_updated", entityType: "settings" });
@@ -72,6 +83,38 @@ function SettingsPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["org_settings"] });
       toast.success("Institution details saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const uploadLogo = useMutation({
+    mutationFn: async (file: File) => {
+      if (!file.type.startsWith("image/")) throw new Error("Choose an image file");
+      if (file.size > 3 * 1024 * 1024) throw new Error("The logo must be under 3 MB");
+      const previous = settings.data?.logo_url ?? null;
+      const ref = await uploadTo("org-assets", file, file.name);
+      const { error } = await supabase.from("org_settings").upsert({ id: true, logo_url: ref });
+      if (error) throw error;
+      if (previous) await removeStored(previous);
+      await logActivity({ action: "logo_changed", entityType: "settings" });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["org_settings"] });
+      toast.success("Logo updated");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const resetLogo = useMutation({
+    mutationFn: async () => {
+      const previous = settings.data?.logo_url ?? null;
+      const { error } = await supabase.from("org_settings").upsert({ id: true, logo_url: null });
+      if (error) throw error;
+      if (previous) await removeStored(previous);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["org_settings"] });
+      toast.success("Back to the built-in emblem");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -144,6 +187,44 @@ function SettingsPage() {
               saveSettings.mutate();
             }}
           >
+            <div className="flex items-center gap-4 rounded-md border border-border p-3 sm:col-span-2">
+              <Logo size={56} />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-sm font-medium">School logo</p>
+                <p className="text-xs text-muted-foreground">
+                  Shown in the menu and on ID cards, receipts and letters. Square images work best.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button asChild size="sm" variant="outline" disabled={uploadLogo.isPending}>
+                    <label className="cursor-pointer">
+                      {uploadLogo.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+                      Change logo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) uploadLogo.mutate(f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </Button>
+                  {settings.data?.logo_url && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => resetLogo.mutate()}
+                      disabled={resetLogo.isPending}
+                    >
+                      Use built-in emblem
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="org_name">Institution name</Label>
               <Input
@@ -158,6 +239,31 @@ function SettingsPage() {
                 id="tagline"
                 value={form.tagline}
                 onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="run_by">Run by (trust / society)</Label>
+              <Input
+                id="run_by"
+                value={form.run_by}
+                onChange={(e) => setForm({ ...form, run_by: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="reg_no">Govt. registration number</Label>
+              <Input
+                id="reg_no"
+                value={form.reg_no}
+                onChange={(e) => setForm({ ...form, reg_no: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pin_code">PIN code</Label>
+              <Input
+                id="pin_code"
+                inputMode="numeric"
+                value={form.pin_code}
+                onChange={(e) => setForm({ ...form, pin_code: e.target.value })}
               />
             </div>
             <div className="space-y-1.5 sm:col-span-2">

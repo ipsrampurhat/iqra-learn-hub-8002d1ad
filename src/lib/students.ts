@@ -42,24 +42,39 @@ export function toStudentPayload(v: StudentFormValues) {
     hostel_fee: num(v.hostel_fee),
     other_fee: num(v.other_fee),
     discount: num(v.discount),
+    drawing_fee: num(v.drawing_fee),
+    abacus_fee: num(v.abacus_fee),
+    karate_fee: num(v.karate_fee),
+    special_coaching_fee: num(v.special_coaching_fee),
     notes: text(v.notes),
   };
 }
 
-export function monthlyTotal(s: {
+export type FeeFields = {
   monthly_guide_fee: number;
   extra_guide_fee: number;
   traveling_fee: number;
   hostel_fee: number;
   other_fee: number;
   discount: number;
-}) {
+  drawing_fee?: number | null;
+  abacus_fee?: number | null;
+  karate_fee?: number | null;
+  special_coaching_fee?: number | null;
+};
+
+/** What a student pays each month: every fee head added up, less the discount. */
+export function monthlyTotal(s: FeeFields) {
   return (
     Number(s.monthly_guide_fee) +
     Number(s.extra_guide_fee) +
     Number(s.traveling_fee) +
     Number(s.hostel_fee) +
-    Number(s.other_fee) -
+    Number(s.other_fee) +
+    Number(s.drawing_fee ?? 0) +
+    Number(s.abacus_fee ?? 0) +
+    Number(s.karate_fee ?? 0) +
+    Number(s.special_coaching_fee ?? 0) -
     Number(s.discount)
   );
 }

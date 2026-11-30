@@ -35,3 +35,10 @@ export function grade(percent: number): string {
   if (percent >= 33) return "D";
   return "Needs support";
 }
+
+export const EXAM_TYPES = [
+  { value: "unit_test", label: "Unit test" },
+  { value: "half_yearly", label: "Half yearly" },
+  { value: "annual", label: "Annual exam" },
+  { value: "monthly", label: "Monthly test" },
+] as const;

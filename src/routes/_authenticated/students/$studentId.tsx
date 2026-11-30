@@ -3,7 +3,7 @@ import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { ArrowLeft, Printer, Pencil, Archive, RotateCcw } from "lucide-react";
+import { ArrowLeft, Printer, Pencil, Archive, RotateCcw, FileSignature } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -151,6 +151,11 @@ function StudentDetailPage() {
             <Button variant="outline" onClick={() => window.print()}>
               <Printer className="mr-2 size-4" /> Print ID card
             </Button>
+            <Button asChild variant="outline">
+              <Link to="/students/consent/$studentId" params={{ studentId: s.id }}>
+                <FileSignature className="mr-2 size-4" /> Consent letter
+              </Link>
+            </Button>
             {can("students.manage") && (
               <>
                 <Button variant="outline" onClick={() => setEditing(true)}>
@@ -241,6 +246,10 @@ function StudentDetailPage() {
             rows={[
               ["Guide fee", inr(s.monthly_guide_fee)],
               ["Extra guide fee", inr(s.extra_guide_fee)],
+              ["Drawing guide fee", inr(s.drawing_fee)],
+              ["Abacus guide fee", inr(s.abacus_fee)],
+              ["Karate guide fee", inr(s.karate_fee)],
+              ["Special coaching", inr(s.special_coaching_fee)],
               ["Travelling", inr(s.traveling_fee)],
               ["Hostel", inr(s.hostel_fee)],
               ["Other", inr(s.other_fee)],

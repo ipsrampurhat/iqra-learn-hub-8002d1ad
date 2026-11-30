@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated/activity'
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedEnquiriesRouteImport } from './routes/_authenticated/enquiries'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
 import { Route as AuthenticatedPortalRouteImport } from './routes/_authenticated/portal'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -25,12 +26,17 @@ import { Route as AuthenticatedExamsIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedExamsExamIdRouteImport } from './routes/_authenticated/exams/$examId'
 import { Route as AuthenticatedFeesIndexRouteImport } from './routes/_authenticated/fees/index'
 import { Route as AuthenticatedFeesPaymentIdRouteImport } from './routes/_authenticated/fees/$paymentId'
+import { Route as AuthenticatedFeesBooksRouteImport } from './routes/_authenticated/fees/books'
+import { Route as AuthenticatedFeesDuesRouteImport } from './routes/_authenticated/fees/dues'
 import { Route as AuthenticatedStudentsIndexRouteImport } from './routes/_authenticated/students/index'
 import { Route as AuthenticatedStudentsStudentIdRouteImport } from './routes/_authenticated/students/$studentId'
+import { Route as AuthenticatedStudentsImportRouteImport } from './routes/_authenticated/students/import'
 import { Route as AuthenticatedStudentsNewRouteImport } from './routes/_authenticated/students/new'
 import { Route as AuthenticatedTeachersIndexRouteImport } from './routes/_authenticated/teachers/index'
 import { Route as AuthenticatedTeachersTeacherIdRouteImport } from './routes/_authenticated/teachers/$teacherId'
 import { Route as AuthenticatedTeachersNewRouteImport } from './routes/_authenticated/teachers/new'
+import { Route as AuthenticatedStudentsConsentStudentIdRouteImport } from './routes/_authenticated/students/consent.$studentId'
+import { Route as AuthenticatedTeachersJoiningTeacherIdRouteImport } from './routes/_authenticated/teachers/joining.$teacherId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,6 +65,11 @@ const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEnquiriesRoute = AuthenticatedEnquiriesRouteImport.update({
+  id: '/enquiries',
+  path: '/enquiries',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedHomeworkRoute = AuthenticatedHomeworkRouteImport.update({
@@ -113,6 +124,16 @@ const AuthenticatedFeesPaymentIdRoute =
     path: '/fees/$paymentId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFeesBooksRoute = AuthenticatedFeesBooksRouteImport.update({
+  id: '/fees/books',
+  path: '/fees/books',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFeesDuesRoute = AuthenticatedFeesDuesRouteImport.update({
+  id: '/fees/dues',
+  path: '/fees/dues',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedStudentsIndexRoute =
   AuthenticatedStudentsIndexRouteImport.update({
     id: '/students/',
@@ -123,6 +144,12 @@ const AuthenticatedStudentsStudentIdRoute =
   AuthenticatedStudentsStudentIdRouteImport.update({
     id: '/students/$studentId',
     path: '/students/$studentId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStudentsImportRoute =
+  AuthenticatedStudentsImportRouteImport.update({
+    id: '/students/import',
+    path: '/students/import',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedStudentsNewRoute =
@@ -149,6 +176,18 @@ const AuthenticatedTeachersNewRoute =
     path: '/teachers/new',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedStudentsConsentStudentIdRoute =
+  AuthenticatedStudentsConsentStudentIdRouteImport.update({
+    id: '/students/consent/$studentId',
+    path: '/students/consent/$studentId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTeachersJoiningTeacherIdRoute =
+  AuthenticatedTeachersJoiningTeacherIdRouteImport.update({
+    id: '/teachers/joining/$teacherId',
+    path: '/teachers/joining/$teacherId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -156,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/activity': typeof AuthenticatedActivityRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/enquiries': typeof AuthenticatedEnquiriesRoute
   '/homework': typeof AuthenticatedHomeworkRoute
   '/portal': typeof AuthenticatedPortalRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -164,7 +204,10 @@ export interface FileRoutesByFullPath {
   '/users': typeof AuthenticatedUsersRoute
   '/exams/$examId': typeof AuthenticatedExamsExamIdRoute
   '/fees/$paymentId': typeof AuthenticatedFeesPaymentIdRoute
+  '/fees/books': typeof AuthenticatedFeesBooksRoute
+  '/fees/dues': typeof AuthenticatedFeesDuesRoute
   '/students/$studentId': typeof AuthenticatedStudentsStudentIdRoute
+  '/students/import': typeof AuthenticatedStudentsImportRoute
   '/students/new': typeof AuthenticatedStudentsNewRoute
   '/teachers/$teacherId': typeof AuthenticatedTeachersTeacherIdRoute
   '/teachers/new': typeof AuthenticatedTeachersNewRoute
@@ -172,6 +215,8 @@ export interface FileRoutesByFullPath {
   '/fees/': typeof AuthenticatedFeesIndexRoute
   '/students/': typeof AuthenticatedStudentsIndexRoute
   '/teachers/': typeof AuthenticatedTeachersIndexRoute
+  '/students/consent/$studentId': typeof AuthenticatedStudentsConsentStudentIdRoute
+  '/teachers/joining/$teacherId': typeof AuthenticatedTeachersJoiningTeacherIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -179,6 +224,7 @@ export interface FileRoutesByTo {
   '/activity': typeof AuthenticatedActivityRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/enquiries': typeof AuthenticatedEnquiriesRoute
   '/homework': typeof AuthenticatedHomeworkRoute
   '/portal': typeof AuthenticatedPortalRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -187,7 +233,10 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersRoute
   '/exams/$examId': typeof AuthenticatedExamsExamIdRoute
   '/fees/$paymentId': typeof AuthenticatedFeesPaymentIdRoute
+  '/fees/books': typeof AuthenticatedFeesBooksRoute
+  '/fees/dues': typeof AuthenticatedFeesDuesRoute
   '/students/$studentId': typeof AuthenticatedStudentsStudentIdRoute
+  '/students/import': typeof AuthenticatedStudentsImportRoute
   '/students/new': typeof AuthenticatedStudentsNewRoute
   '/teachers/$teacherId': typeof AuthenticatedTeachersTeacherIdRoute
   '/teachers/new': typeof AuthenticatedTeachersNewRoute
@@ -195,6 +244,8 @@ export interface FileRoutesByTo {
   '/fees': typeof AuthenticatedFeesIndexRoute
   '/students': typeof AuthenticatedStudentsIndexRoute
   '/teachers': typeof AuthenticatedTeachersIndexRoute
+  '/students/consent/$studentId': typeof AuthenticatedStudentsConsentStudentIdRoute
+  '/teachers/joining/$teacherId': typeof AuthenticatedTeachersJoiningTeacherIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -204,6 +255,7 @@ export interface FileRoutesById {
   '/_authenticated/activity': typeof AuthenticatedActivityRoute
   '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/enquiries': typeof AuthenticatedEnquiriesRoute
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
   '/_authenticated/portal': typeof AuthenticatedPortalRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -212,7 +264,10 @@ export interface FileRoutesById {
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/exams/$examId': typeof AuthenticatedExamsExamIdRoute
   '/_authenticated/fees/$paymentId': typeof AuthenticatedFeesPaymentIdRoute
+  '/_authenticated/fees/books': typeof AuthenticatedFeesBooksRoute
+  '/_authenticated/fees/dues': typeof AuthenticatedFeesDuesRoute
   '/_authenticated/students/$studentId': typeof AuthenticatedStudentsStudentIdRoute
+  '/_authenticated/students/import': typeof AuthenticatedStudentsImportRoute
   '/_authenticated/students/new': typeof AuthenticatedStudentsNewRoute
   '/_authenticated/teachers/$teacherId': typeof AuthenticatedTeachersTeacherIdRoute
   '/_authenticated/teachers/new': typeof AuthenticatedTeachersNewRoute
@@ -220,6 +275,8 @@ export interface FileRoutesById {
   '/_authenticated/fees/': typeof AuthenticatedFeesIndexRoute
   '/_authenticated/students/': typeof AuthenticatedStudentsIndexRoute
   '/_authenticated/teachers/': typeof AuthenticatedTeachersIndexRoute
+  '/_authenticated/students/consent/$studentId': typeof AuthenticatedStudentsConsentStudentIdRoute
+  '/_authenticated/teachers/joining/$teacherId': typeof AuthenticatedTeachersJoiningTeacherIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -229,6 +286,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/attendance'
     | '/dashboard'
+    | '/enquiries'
     | '/homework'
     | '/portal'
     | '/reports'
@@ -237,7 +295,10 @@ export interface FileRouteTypes {
     | '/users'
     | '/exams/$examId'
     | '/fees/$paymentId'
+    | '/fees/books'
+    | '/fees/dues'
     | '/students/$studentId'
+    | '/students/import'
     | '/students/new'
     | '/teachers/$teacherId'
     | '/teachers/new'
@@ -245,6 +306,8 @@ export interface FileRouteTypes {
     | '/fees/'
     | '/students/'
     | '/teachers/'
+    | '/students/consent/$studentId'
+    | '/teachers/joining/$teacherId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -252,6 +315,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/attendance'
     | '/dashboard'
+    | '/enquiries'
     | '/homework'
     | '/portal'
     | '/reports'
@@ -260,7 +324,10 @@ export interface FileRouteTypes {
     | '/users'
     | '/exams/$examId'
     | '/fees/$paymentId'
+    | '/fees/books'
+    | '/fees/dues'
     | '/students/$studentId'
+    | '/students/import'
     | '/students/new'
     | '/teachers/$teacherId'
     | '/teachers/new'
@@ -268,6 +335,8 @@ export interface FileRouteTypes {
     | '/fees'
     | '/students'
     | '/teachers'
+    | '/students/consent/$studentId'
+    | '/teachers/joining/$teacherId'
   id:
     | '__root__'
     | '/'
@@ -276,6 +345,7 @@ export interface FileRouteTypes {
     | '/_authenticated/activity'
     | '/_authenticated/attendance'
     | '/_authenticated/dashboard'
+    | '/_authenticated/enquiries'
     | '/_authenticated/homework'
     | '/_authenticated/portal'
     | '/_authenticated/reports'
@@ -284,7 +354,10 @@ export interface FileRouteTypes {
     | '/_authenticated/users'
     | '/_authenticated/exams/$examId'
     | '/_authenticated/fees/$paymentId'
+    | '/_authenticated/fees/books'
+    | '/_authenticated/fees/dues'
     | '/_authenticated/students/$studentId'
+    | '/_authenticated/students/import'
     | '/_authenticated/students/new'
     | '/_authenticated/teachers/$teacherId'
     | '/_authenticated/teachers/new'
@@ -292,6 +365,8 @@ export interface FileRouteTypes {
     | '/_authenticated/fees/'
     | '/_authenticated/students/'
     | '/_authenticated/teachers/'
+    | '/_authenticated/students/consent/$studentId'
+    | '/_authenticated/teachers/joining/$teacherId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -342,6 +417,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/enquiries': {
+      id: '/_authenticated/enquiries'
+      path: '/enquiries'
+      fullPath: '/enquiries'
+      preLoaderRoute: typeof AuthenticatedEnquiriesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/homework': {
@@ -414,6 +496,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFeesPaymentIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/fees/books': {
+      id: '/_authenticated/fees/books'
+      path: '/fees/books'
+      fullPath: '/fees/books'
+      preLoaderRoute: typeof AuthenticatedFeesBooksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/fees/dues': {
+      id: '/_authenticated/fees/dues'
+      path: '/fees/dues'
+      fullPath: '/fees/dues'
+      preLoaderRoute: typeof AuthenticatedFeesDuesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/students/': {
       id: '/_authenticated/students/'
       path: '/students'
@@ -426,6 +522,13 @@ declare module '@tanstack/react-router' {
       path: '/students/$studentId'
       fullPath: '/students/$studentId'
       preLoaderRoute: typeof AuthenticatedStudentsStudentIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/students/import': {
+      id: '/_authenticated/students/import'
+      path: '/students/import'
+      fullPath: '/students/import'
+      preLoaderRoute: typeof AuthenticatedStudentsImportRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/students/new': {
@@ -456,6 +559,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeachersNewRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/students/consent/$studentId': {
+      id: '/_authenticated/students/consent/$studentId'
+      path: '/students/consent/$studentId'
+      fullPath: '/students/consent/$studentId'
+      preLoaderRoute: typeof AuthenticatedStudentsConsentStudentIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/teachers/joining/$teacherId': {
+      id: '/_authenticated/teachers/joining/$teacherId'
+      path: '/teachers/joining/$teacherId'
+      fullPath: '/teachers/joining/$teacherId'
+      preLoaderRoute: typeof AuthenticatedTeachersJoiningTeacherIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -463,6 +580,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
   AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedEnquiriesRoute: typeof AuthenticatedEnquiriesRoute
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
   AuthenticatedPortalRoute: typeof AuthenticatedPortalRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -471,7 +589,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedExamsExamIdRoute: typeof AuthenticatedExamsExamIdRoute
   AuthenticatedFeesPaymentIdRoute: typeof AuthenticatedFeesPaymentIdRoute
+  AuthenticatedFeesBooksRoute: typeof AuthenticatedFeesBooksRoute
+  AuthenticatedFeesDuesRoute: typeof AuthenticatedFeesDuesRoute
   AuthenticatedStudentsStudentIdRoute: typeof AuthenticatedStudentsStudentIdRoute
+  AuthenticatedStudentsImportRoute: typeof AuthenticatedStudentsImportRoute
   AuthenticatedStudentsNewRoute: typeof AuthenticatedStudentsNewRoute
   AuthenticatedTeachersTeacherIdRoute: typeof AuthenticatedTeachersTeacherIdRoute
   AuthenticatedTeachersNewRoute: typeof AuthenticatedTeachersNewRoute
@@ -479,12 +600,15 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFeesIndexRoute: typeof AuthenticatedFeesIndexRoute
   AuthenticatedStudentsIndexRoute: typeof AuthenticatedStudentsIndexRoute
   AuthenticatedTeachersIndexRoute: typeof AuthenticatedTeachersIndexRoute
+  AuthenticatedStudentsConsentStudentIdRoute: typeof AuthenticatedStudentsConsentStudentIdRoute
+  AuthenticatedTeachersJoiningTeacherIdRoute: typeof AuthenticatedTeachersJoiningTeacherIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedActivityRoute: AuthenticatedActivityRoute,
   AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedEnquiriesRoute: AuthenticatedEnquiriesRoute,
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
   AuthenticatedPortalRoute: AuthenticatedPortalRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
@@ -493,7 +617,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedExamsExamIdRoute: AuthenticatedExamsExamIdRoute,
   AuthenticatedFeesPaymentIdRoute: AuthenticatedFeesPaymentIdRoute,
+  AuthenticatedFeesBooksRoute: AuthenticatedFeesBooksRoute,
+  AuthenticatedFeesDuesRoute: AuthenticatedFeesDuesRoute,
   AuthenticatedStudentsStudentIdRoute: AuthenticatedStudentsStudentIdRoute,
+  AuthenticatedStudentsImportRoute: AuthenticatedStudentsImportRoute,
   AuthenticatedStudentsNewRoute: AuthenticatedStudentsNewRoute,
   AuthenticatedTeachersTeacherIdRoute: AuthenticatedTeachersTeacherIdRoute,
   AuthenticatedTeachersNewRoute: AuthenticatedTeachersNewRoute,
@@ -501,6 +628,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFeesIndexRoute: AuthenticatedFeesIndexRoute,
   AuthenticatedStudentsIndexRoute: AuthenticatedStudentsIndexRoute,
   AuthenticatedTeachersIndexRoute: AuthenticatedTeachersIndexRoute,
+  AuthenticatedStudentsConsentStudentIdRoute:
+    AuthenticatedStudentsConsentStudentIdRoute,
+  AuthenticatedTeachersJoiningTeacherIdRoute:
+    AuthenticatedTeachersJoiningTeacherIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

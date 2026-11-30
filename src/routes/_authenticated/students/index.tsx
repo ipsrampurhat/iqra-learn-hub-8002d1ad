@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search, UserPlus, Download, Users } from "lucide-react";
+import { Search, UserPlus, FileUp, Download, Users } from "lucide-react";
 
+import { monthlyTotal } from "@/lib/students";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -48,12 +49,7 @@ function StudentsPage() {
   }, [students.data, term, classId, status]);
 
   const monthly = (s: (typeof rows)[number]) =>
-    Number(s.monthly_guide_fee) +
-    Number(s.extra_guide_fee) +
-    Number(s.traveling_fee) +
-    Number(s.hostel_fee) +
-    Number(s.other_fee) -
-    Number(s.discount);
+    monthlyTotal(s);
 
   return (
     <AppShell>
@@ -91,6 +87,13 @@ function StudentsPage() {
             >
               <Download className="mr-2 size-4" /> Export
             </Button>
+            {can("students.manage") && (
+              <Button asChild variant="outline">
+                <Link to="/students/import">
+                  <FileUp className="mr-2 size-4" /> Bulk upload
+                </Link>
+              </Button>
+            )}
             {can("students.manage") && (
               <Button asChild>
                 <Link to="/students/new">

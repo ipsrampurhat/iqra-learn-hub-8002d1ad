@@ -62,10 +62,14 @@ export type StudentFormValues = {
   hostel_fee: string;
   other_fee: string;
   discount: string;
+  drawing_fee: string;
+  abacus_fee: string;
+  karate_fee: string;
+  special_coaching_fee: string;
   notes: string;
 };
 
-const EMPTY: StudentFormValues = {
+export const EMPTY_STUDENT_FORM: StudentFormValues = {
   full_name: "",
   dob: "",
   gender: "",
@@ -102,6 +106,10 @@ const EMPTY: StudentFormValues = {
   hostel_fee: "0",
   other_fee: "0",
   discount: "0",
+  drawing_fee: "0",
+  abacus_fee: "0",
+  karate_fee: "0",
+  special_coaching_fee: "0",
   notes: "",
 };
 
@@ -144,6 +152,10 @@ export function studentToForm(s: StudentRow): StudentFormValues {
     hostel_fee: String(s.hostel_fee ?? 0),
     other_fee: String(s.other_fee ?? 0),
     discount: String(s.discount ?? 0),
+    drawing_fee: String(s.drawing_fee ?? 0),
+    abacus_fee: String(s.abacus_fee ?? 0),
+    karate_fee: String(s.karate_fee ?? 0),
+    special_coaching_fee: String(s.special_coaching_fee ?? 0),
     notes: s.notes ?? "",
   };
 }
@@ -205,7 +217,7 @@ export function StudentForm({
   onSubmit: (values: StudentFormValues, photo: File | null) => void;
   footer?: ReactNode;
 }) {
-  const [values, setValues] = useState<StudentFormValues>(initial ?? EMPTY);
+  const [values, setValues] = useState<StudentFormValues>(initial ?? EMPTY_STUDENT_FORM);
   const [photo, setPhoto] = useState<File | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof StudentFormValues, string>>>({});
 
@@ -235,7 +247,17 @@ export function StudentForm({
   );
 
   const total =
-    ["monthly_guide_fee", "extra_guide_fee", "traveling_fee", "hostel_fee", "other_fee"].reduce(
+    [
+      "monthly_guide_fee",
+      "extra_guide_fee",
+      "drawing_fee",
+      "abacus_fee",
+      "karate_fee",
+      "special_coaching_fee",
+      "traveling_fee",
+      "hostel_fee",
+      "other_fee",
+    ].reduce(
       (sum, key) => sum + (Number(values[key as keyof StudentFormValues]) || 0),
       0,
     ) - (Number(values.discount) || 0);
@@ -658,6 +680,38 @@ export function StudentForm({
             inputMode="decimal"
             value={values.extra_guide_fee}
             onChange={(e) => set("extra_guide_fee", e.target.value)}
+          />
+        </Field>
+        <Field label="Drawing guide fee" htmlFor="drawing_fee">
+          <Input
+            id="drawing_fee"
+            inputMode="decimal"
+            value={values.drawing_fee}
+            onChange={(e) => set("drawing_fee", e.target.value)}
+          />
+        </Field>
+        <Field label="Abacus guide fee" htmlFor="abacus_fee">
+          <Input
+            id="abacus_fee"
+            inputMode="decimal"
+            value={values.abacus_fee}
+            onChange={(e) => set("abacus_fee", e.target.value)}
+          />
+        </Field>
+        <Field label="Karate guide fee" htmlFor="karate_fee">
+          <Input
+            id="karate_fee"
+            inputMode="decimal"
+            value={values.karate_fee}
+            onChange={(e) => set("karate_fee", e.target.value)}
+          />
+        </Field>
+        <Field label="Special coaching fee" htmlFor="special_coaching_fee">
+          <Input
+            id="special_coaching_fee"
+            inputMode="decimal"
+            value={values.special_coaching_fee}
+            onChange={(e) => set("special_coaching_fee", e.target.value)}
           />
         </Field>
         <Field label="Hostel fee" htmlFor="hostel_fee">

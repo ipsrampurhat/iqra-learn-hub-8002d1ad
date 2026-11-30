@@ -29,17 +29,12 @@ import { classesQuery, examsQuery, sessionsQuery } from "@/lib/queries";
 import { logActivity } from "@/lib/activity";
 import { shortDate } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
+import { EXAM_TYPES } from "@/lib/exams";
 
 export const Route = createFileRoute("/_authenticated/exams/")({
   component: ExamsPage,
 });
 
-export const EXAM_TYPES = [
-  { value: "unit_test", label: "Unit test" },
-  { value: "half_yearly", label: "Half yearly" },
-  { value: "annual", label: "Annual exam" },
-  { value: "monthly", label: "Monthly test" },
-] as const;
 
 function ExamsPage() {
   const { can } = useAuth();

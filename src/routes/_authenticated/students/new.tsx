@@ -1,24 +1,47 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { StudentForm, type StudentFormValues } from "@/components/students/StudentForm";
+import {
+  EMPTY_STUDENT_FORM,
+  StudentForm,
+  type StudentFormValues,
+} from "@/components/students/StudentForm";
+import { enquiriesQuery, sessionsQuery } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadTo } from "@/lib/storage";
 import { logActivity } from "@/lib/activity";
 import { toStudentPayload } from "@/lib/students";
 
 export const Route = createFileRoute("/_authenticated/students/new")({
+  validateSearch: (search: Record<string, unknown>): { enquiry?: string } =>
+    typeof search["enquiry"] === "string" ? { enquiry: search["enquiry"] } : {},
   component: NewStudentPage,
 });
 
 function NewStudentPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { enquiry: enquiryId } = Route.useSearch();
+  const enquiries = useQuery({ ...enquiriesQuery(), enabled: !!enquiryId });
+  const sessions = useQuery(sessionsQuery());
+  const enquiry = enquiries.data?.find((e) => e.id === enquiryId) ?? null;
+  const initial: StudentFormValues | undefined = enquiry
+    ? {
+        ...EMPTY_STUDENT_FORM,
+        full_name: enquiry.child_name,
+        guardian_name: enquiry.guardian_name ?? "",
+        guardian_mobile: enquiry.mobile ?? "",
+        class_id: enquiry.class_wanted_id ?? "",
+        govt_school_name: enquiry.current_school ?? "",
+        full_address: enquiry.address ?? "",
+        session_id: sessions.data?.find((x) => x.is_current)?.id ?? "",
+      }
+    : undefined;
 
   const create = useMutation({
     mutationFn: async ({ values, photo }: { values: StudentFormValues; photo: File | null }) => {
@@ -44,6 +67,12 @@ function NewStudentPage() {
         event: "admission",
         effective_date: values.admission_date,
       });
+      if (enquiryId) {
+        await supabase
+          .from("enquiries")
+          .update({ status: "admitted", student_id: data.id })
+          .eq("id", enquiryId);
+      }
       await logActivity({
         action: "student_created",
         entityType: "student",
@@ -54,6 +83,7 @@ function NewStudentPage() {
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["students"] });
+      void queryClient.invalidateQueries({ queryKey: ["enquiries"] });
       toast.success(`${data.full_name} admitted as ${data.student_code}`);
       void navigate({ to: "/students/$studentId", params: { studentId: data.id } });
     },
@@ -74,11 +104,15 @@ function NewStudentPage() {
           </Button>
         }
       />
+      {enquiryId && !enquiry && enquiries.isPending ? null : (
       <StudentForm
+        key={enquiry?.id ?? "blank"}
+        initial={initial}
         submitLabel="Save admission"
         submitting={create.isPending}
         onSubmit={(values, photo) => create.mutate({ values, photo })}
       />
+      )}
     </AppShell>
   );
 }

@@ -1,10 +1,12 @@
 import logo from "@/assets/iqra-logo.png";
 import { cn } from "@/lib/utils";
+import { useOrgLogo } from "@/lib/branding";
 
 export function Logo({ className, size = 40 }: { className?: string; size?: number }) {
+  const custom = useOrgLogo();
   return (
     <img
-      src={logo}
+      src={custom ?? logo}
       alt="IQRA Public Mission emblem"
       width={size}
       height={size}

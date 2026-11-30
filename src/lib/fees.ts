@@ -28,14 +28,36 @@ export function recentMonths(count = 12) {
   return Array.from({ length: count }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
 }
 
+/** Monthly fee heads, in the order they print on bills and receipts. */
+export const MONTHLY_HEADS = [
+  { invoiceKey: "guide_fee", studentKey: "monthly_guide_fee", label: "Monthly guide fee" },
+  { invoiceKey: "extra_guide_fee", studentKey: "extra_guide_fee", label: "Extra guide fee" },
+  { invoiceKey: "drawing_fee", studentKey: "drawing_fee", label: "Drawing guide fee" },
+  { invoiceKey: "abacus_fee", studentKey: "abacus_fee", label: "Abacus guide fee" },
+  { invoiceKey: "karate_fee", studentKey: "karate_fee", label: "Karate guide fee" },
+  { invoiceKey: "special_coaching_fee", studentKey: "special_coaching_fee", label: "Special coaching fee" },
+  { invoiceKey: "traveling_fee", studentKey: "traveling_fee", label: "Traveling fee" },
+  { invoiceKey: "hostel_fee", studentKey: "hostel_fee", label: "Hostel fee" },
+  { invoiceKey: "other_fee", studentKey: "other_fee", label: "Other charges" },
+] as const;
+
+/** One-time charges staff can add to any bill. */
+export const ONE_TIME_HEADS = [
+  "Admission fee",
+  "Re-admission fee",
+  "Exam fee",
+  "Cultural fee",
+  "Book bill",
+  "Other",
+] as const;
+
 export function invoiceFromStudent(student: StudentRow, month: string, dueDay: number) {
-  const total =
-    Number(student.monthly_guide_fee) +
-    Number(student.extra_guide_fee) +
-    Number(student.traveling_fee) +
-    Number(student.hostel_fee) +
-    Number(student.other_fee) -
-    Number(student.discount);
+  const n = (v: unknown) => Number(v ?? 0) || 0;
+  const heads = Object.fromEntries(
+    MONTHLY_HEADS.map((h) => [h.invoiceKey, n(student[h.studentKey as keyof StudentRow])]),
+  ) as Record<(typeof MONTHLY_HEADS)[number]["invoiceKey"], number>;
+  const gross = Object.values(heads).reduce((a, b) => a + b, 0);
+  const total = gross - n(student.discount);
   const base = new Date(month);
   const due = new Date(base.getFullYear(), base.getMonth(), Math.min(Math.max(dueDay, 1), 28));
   return {
@@ -43,16 +65,23 @@ export function invoiceFromStudent(student: StudentRow, month: string, dueDay: n
     session_id: student.session_id,
     class_id: student.class_id,
     period_month: month,
-    guide_fee: Number(student.monthly_guide_fee),
-    extra_guide_fee: Number(student.extra_guide_fee),
-    traveling_fee: Number(student.traveling_fee),
-    hostel_fee: Number(student.hostel_fee),
-    other_fee: Number(student.other_fee),
-    discount: Number(student.discount),
+    ...heads,
+    extra_charges: 0,
+    discount: n(student.discount),
     total_amount: Math.max(total, 0),
     due_date: monthKey(due).slice(0, 8) + String(due.getDate()).padStart(2, "0"),
     status: "unpaid",
   };
+}
+
+/** Bill total after adding one-time charges to the monthly heads. */
+export function invoiceTotal(invoice: InvoiceRow) {
+  const n = (v: unknown) => Number(v ?? 0) || 0;
+  const heads = MONTHLY_HEADS.reduce(
+    (sum, h) => sum + n(invoice[h.invoiceKey as keyof InvoiceRow]),
+    0,
+  );
+  return Math.max(heads + n(invoice.extra_charges) - n(invoice.discount), 0);
 }
 
 export function paidAgainst(invoiceId: string, payments: PaymentRow[]) {
