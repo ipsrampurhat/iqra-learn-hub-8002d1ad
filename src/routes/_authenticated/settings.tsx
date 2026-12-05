@@ -1,3 +1,4 @@
+import { useOrgSignature } from "@/lib/branding";
 import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -29,6 +30,7 @@ function SettingsPage() {
   const queryClient = useQueryClient();
   const settings = useQuery(settingsQuery());
   const sessions = useQuery(sessionsQuery());
+  const sigUrl = useOrgSignature().url;
 
   const [form, setForm] = useState({
     org_name: "",
@@ -42,6 +44,8 @@ function SettingsPage() {
     run_by: "",
     reg_no: "",
     pin_code: "",
+    signatory_name: "",
+    signatory_designation: "",
   });
   const [newSession, setNewSession] = useState("");
 
@@ -60,6 +64,8 @@ function SettingsPage() {
       run_by: s.run_by ?? "",
       reg_no: s.reg_no ?? "",
       pin_code: s.pin_code ?? "",
+      signatory_name: s.signatory_name ?? "",
+      signatory_designation: s.signatory_designation ?? "",
     });
   }, [settings.data]);
 
@@ -78,6 +84,8 @@ function SettingsPage() {
         run_by: form.run_by || null,
         reg_no: form.reg_no || null,
         pin_code: form.pin_code || null,
+        signatory_name: form.signatory_name || null,
+        signatory_designation: form.signatory_designation || null,
       });
       if (error) throw error;
       await logActivity({ action: "settings_updated", entityType: "settings" });
@@ -103,6 +111,39 @@ function SettingsPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["org_settings"] });
       toast.success("Logo updated");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const uploadSignature = useMutation({
+    mutationFn: async (file: File) => {
+      if (!file.type.startsWith("image/")) throw new Error("Choose an image file");
+      if (file.size > 2 * 1024 * 1024) throw new Error("The signature must be under 2 MB");
+      const previous = settings.data?.signature_url ?? null;
+      const ref = await uploadTo("org-assets", file, file.name);
+      const { error } = await supabase.from("org_settings").upsert({ id: true, signature_url: ref });
+      if (error) throw error;
+      if (previous) await removeStored(previous);
+      await logActivity({ action: "signature_changed", entityType: "settings" });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["org_settings"] });
+      toast.success("Signature updated");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const removeSignature = useMutation({
+    mutationFn: async () => {
+      const previous = settings.data?.signature_url ?? null;
+      const { error } = await supabase.from("org_settings").upsert({ id: true, signature_url: null });
+      if (error) throw error;
+      if (previous) await removeStored(previous);
+      await logActivity({ action: "signature_removed", entityType: "settings" });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["org_settings"] });
+      toast.success("Signature removed");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -226,6 +267,57 @@ function SettingsPage() {
                   )}
                 </div>
               </div>
+            </div>
+            <div className="space-y-3 rounded-md border border-border p-3 sm:col-span-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-medium">Authorised signature</p>
+                  <p className="text-xs text-muted-foreground">
+                    Printed on ID cards, receipts, mark sheets, salary slips and letters. A signature on white or transparent background works best.
+                  </p>
+                </div>
+                <div className="grid h-14 w-32 shrink-0 place-items-center rounded border border-dashed border-border bg-white">
+                  {sigUrl ? (
+                    <img src={sigUrl} alt="Authorised signature" className="max-h-12 max-w-28 object-contain" />
+                  ) : (
+                    <span className="text-[0.65rem] text-muted-foreground">No signature</span>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild size="sm" variant="outline" disabled={uploadSignature.isPending}>
+                  <label className="cursor-pointer">
+                    {uploadSignature.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+                    {settings.data?.signature_url ? "Change signature" : "Upload signature"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) uploadSignature.mutate(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </Button>
+                {settings.data?.signature_url && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => removeSignature.mutate()} disabled={removeSignature.isPending}>
+                    Remove signature
+                  </Button>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="signatory_name">Signer's name</Label>
+                  <Input id="signatory_name" value={form.signatory_name} onChange={(e) => setForm({ ...form, signatory_name: e.target.value })} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="signatory_designation">Designation</Label>
+                  <Input id="signatory_designation" placeholder="e.g. Secretary" value={form.signatory_designation} onChange={(e) => setForm({ ...form, signatory_designation: e.target.value })} />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">Save the details below to update the name and designation.</p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="org_name">Institution name</Label>

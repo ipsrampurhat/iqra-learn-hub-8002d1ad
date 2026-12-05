@@ -45,6 +45,9 @@ export type OrgSettings = {
   run_by: string | null;
   reg_no: string | null;
   pin_code: string | null;
+  signature_url: string | null;
+  signatory_name: string | null;
+  signatory_designation: string | null;
 };
 
 export type StudentRow = {

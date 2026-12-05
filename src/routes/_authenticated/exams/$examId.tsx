@@ -1,3 +1,4 @@
+import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
 import { pageHead } from "@/lib/seo";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
@@ -478,7 +479,8 @@ function ReportCard({
           <span className="text-muted-foreground">Grade: </span>
           <span className="font-semibold">{grade(pct)}</span>
         </p>
-        <p className="text-xs text-muted-foreground">Class teacher signature</p>
+        <p className="self-end border-t border-foreground/60 pt-0.5 text-xs text-muted-foreground">Class teacher signature</p>
+        <AuthorisedSignature label="Principal / Authorised" />
       </div>
     </article>
   );

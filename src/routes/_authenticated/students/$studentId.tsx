@@ -1,3 +1,4 @@
+import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
 import { printIdCard } from "@/lib/print";
 import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
@@ -368,11 +369,12 @@ function IdCard({
           </div>
           {qr && <img src={qr} alt="" className="size-14 shrink-0 self-end" />}
         </div>
-        <div className="border-t border-border bg-muted px-3 py-1.5">
-          <p className="truncate text-[0.55rem] text-muted-foreground">
+        <div className="flex items-end justify-between gap-2 border-t border-border bg-muted px-3 py-1.5">
+          <p className="min-w-0 truncate text-[0.55rem] text-muted-foreground">
             {org?.run_by && <span className="block">{org.run_by}</span>}
             {orgAddress ?? "Address not set"} {orgMobile ? `· ${orgMobile}` : ""}
           </p>
+          <AuthorisedSignature size="sm" label="Authorised sign" className="shrink-0" />
         </div>
       </div>
       <Badge variant="outline" className="id-card-preview-label mt-3 w-full justify-center border-gold/40 bg-gold-soft text-gold-foreground">

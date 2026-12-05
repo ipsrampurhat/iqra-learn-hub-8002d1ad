@@ -1,3 +1,4 @@
+import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
 import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -122,6 +123,7 @@ function ConsentPage() {
           <FillLine label="Mobile:" value={s?.guardian_mobile} />
           <FillLine label="Date:" />
         </div>
+        <AuthorisedSignature label="For the institution" className="mt-6" />
 
         <p className="mt-5 text-center font-display text-lg italic">
           Together, let's build a safe, respectful and nurturing environment for every child.

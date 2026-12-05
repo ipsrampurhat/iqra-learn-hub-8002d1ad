@@ -1,3 +1,4 @@
+import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
 import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -201,7 +202,7 @@ function ReceiptPage() {
 
         <div className="mt-8 flex items-end justify-between text-xs text-muted-foreground">
           <p>Computer generated receipt.</p>
-          <p className="border-t border-border pt-1">Authorised signature</p>
+          <AuthorisedSignature />
         </div>
       </div>
     </AppShell>

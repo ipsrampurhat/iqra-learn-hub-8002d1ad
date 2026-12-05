@@ -1,3 +1,4 @@
+import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
 import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -111,10 +112,8 @@ function JoiningLetterPage() {
           Kindly sign a copy of this letter as acceptance of the above terms.
         </p>
         <div className="mt-16 grid grid-cols-2 gap-10 text-sm">
-          <div className="border-t border-foreground pt-1">Signature of staff member</div>
-          <div className="border-t border-foreground pt-1 text-right">
-            Authorised signatory, {org}
-          </div>
+          <div className="self-end border-t border-foreground pt-1">Signature of staff member</div>
+          <AuthorisedSignature label={`Authorised signatory, ${org}`} className="text-sm" />
         </div>
       </div>
     </AppShell>

@@ -1,3 +1,4 @@
+import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
 import { printIdCard } from "@/lib/print";
 import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
@@ -336,9 +337,7 @@ function TeacherIdCard({
             {org?.run_by && <span className="block">{org.run_by}</span>}
             {orgAddress ?? "Address not set"} {orgMobile ? `· ${orgMobile}` : ""}
           </p>
-          <p className="shrink-0 border-t border-foreground/40 text-[0.5rem] text-muted-foreground">
-            Authorised sign
-          </p>
+          <AuthorisedSignature size="sm" label="Authorised sign" className="shrink-0" />
         </div>
       </div>
     </div>

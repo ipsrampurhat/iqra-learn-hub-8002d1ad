@@ -1,3 +1,4 @@
+import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
 import { pageHead } from "@/lib/seo";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -430,9 +431,9 @@ function SalariesPage() {
                 {slip.reference ? ` · ${slip.reference}` : ""} · Paid by {slip.paid_by_name}
               </p>
               {slip.remarks && <p className="mt-2 text-sm">{slip.remarks}</p>}
-              <div className="mt-12 flex justify-between text-sm">
+              <div className="mt-8 flex items-end justify-between text-sm">
                 <span>Staff signature</span>
-                <span>Authorised signature</span>
+                <AuthorisedSignature />
               </div>
             </div>
           )}
