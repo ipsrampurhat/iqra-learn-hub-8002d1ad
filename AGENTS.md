@@ -15,3 +15,4 @@
 - Archive removed exam subjects rather than deleting marks to preserve academic history.
 - Keep reusable document branding in the print components and serve custom logos through private signed storage links.
 - The authorised signature image follows the logo rule: stored privately in org-assets, shown via signed links, rendered only through components/print/AuthorisedSignature.
+- ID cards use the 3.63 × 2.37 in PVC size from ID_CARD_SIZE (print.ts) mirrored by --id-card-w/h in styles.css.
