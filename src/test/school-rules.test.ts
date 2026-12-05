@@ -5,12 +5,18 @@ const expect = (actual: unknown) => ({
   toEqual: (expected: unknown) => assert.deepEqual(actual, expected),
 });
 import { buildDueList } from "../lib/dues";
-import { invoiceFromStudent, monthBounds } from "../lib/fees";
+import { invoiceFromStudent, lateFeeDue, monthBounds } from "../lib/fees";
 import { overtimeAmount, salaryNet } from "../lib/payroll";
 import { parseImportRows, toIsoDate } from "../lib/student-import";
 import { can } from "../lib/roles";
 
 describe("school rules", () => {
+  const fine = (o: Partial<Parameters<typeof lateFeeDue>[0]>) =>
+    lateFeeDue({ dueDate: "2026-11-10", ratePerDay: 5, outstanding: 1000, alreadyCharged: 0, asOf: "2026-11-15", ...o });
+  it("charges no fine on or before the due date", () => expect(fine({ asOf: "2026-11-10" })).toBe(0));
+  it("charges days late times fine per day", () => expect(fine({})).toBe(25));
+  it("subtracts fine already added to the bill", () => expect(fine({ alreadyCharged: 20 })).toBe(5));
+  it("charges no fine once the bill is paid", () => expect(fine({ outstanding: 0 })).toBe(0));
   it("includes the last calendar day in monthly expenses", () => expect(monthBounds("2026-11-01").to).toBe("2026-11-30"));
   it("includes the four new monthly guide fees", () => {
     const bill = invoiceFromStudent(

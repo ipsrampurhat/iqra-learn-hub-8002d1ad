@@ -24,6 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   classesQuery,
   invoicesForMonthQuery,
+  lateFeesChargedQuery,
   paymentsQuery,
   settingsQuery,
   studentsQuery,
@@ -33,10 +34,12 @@ import {
   STATUS_LABEL,
   invoiceFromStudent,
   invoiceStatus,
+  lateFeeDue,
   monthKey,
   monthLabel,
   paidAgainst,
   recentMonths,
+  todayIso,
 } from "@/lib/fees";
 import { downloadFile, inr, shortDate, toCsv } from "@/lib/format";
 import { logActivity } from "@/lib/activity";
@@ -61,6 +64,7 @@ function FeesPage() {
   const settings = useQuery(settingsQuery());
   const invoices = useQuery(invoicesForMonthQuery(month));
   const payments = useQuery(paymentsQuery());
+  const lateCharged = useQuery(lateFeesChargedQuery());
 
   const active = useMemo(
     () => (students.data ?? []).filter((s) => s.status === "active"),
@@ -78,7 +82,16 @@ function FeesPage() {
         const paid = invoice ? paidAgainst(invoice.id, payments.data ?? []) : 0;
         const total = invoice ? Number(invoice.total_amount) : 0;
         const status = invoice ? invoiceStatus(invoice, paid) : "none";
-        return { student: s, invoice, paid, total, due: Math.max(total - paid, 0), status };
+        const fine = invoice
+          ? lateFeeDue({
+              dueDate: invoice.due_date,
+              ratePerDay: Number(settings.data?.late_fee_per_day ?? 0),
+              outstanding: total - paid,
+              alreadyCharged: lateCharged.data?.[invoice.id] ?? 0,
+              asOf: todayIso(),
+            })
+          : 0;
+        return { student: s, invoice, paid, total, fine, due: Math.max(total - paid, 0) + fine, status };
       })
       .filter((r) => {
         if (filter === "unpaid" && !(r.status === "unpaid" || r.status === "part_paid")) return false;
@@ -89,10 +102,10 @@ function FeesPage() {
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(term));
       });
-  }, [active, invoices.data, payments.data, search, filter]);
+  }, [active, invoices.data, payments.data, lateCharged.data, settings.data, search, filter]);
 
   const totals = useMemo(() => {
-    const billed = rows.reduce((s, r) => s + r.total, 0);
+    const billed = rows.reduce((s, r) => s + r.total + r.fine, 0);
     const collected = rows.reduce((s, r) => s + r.paid, 0);
     return { billed, collected, due: Math.max(billed - collected, 0), bills: rows.filter((r) => r.invoice).length };
   }, [rows]);
@@ -251,7 +264,14 @@ function FeesPage() {
                 </td>
                 <td className="num px-4 py-2.5">{r.invoice ? inr(r.total) : "—"}</td>
                 <td className="num px-4 py-2.5">{r.invoice ? inr(r.paid) : "—"}</td>
-                <td className="num px-4 py-2.5 font-medium">{r.invoice ? inr(r.due) : "—"}</td>
+                <td className="num px-4 py-2.5 font-medium">
+                  {r.invoice ? inr(r.due) : "—"}
+                  {r.fine > 0 && (
+                    <span className="block text-xs font-normal text-destructive">
+                      incl. {inr(r.fine)} late fee
+                    </span>
+                  )}
+                </td>
                 <td className="px-4 py-2.5">
                   {r.status === "none" && <Badge variant="secondary">No bill</Badge>}
                   {r.status === "unpaid" && (

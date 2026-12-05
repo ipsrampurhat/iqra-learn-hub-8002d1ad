@@ -17,8 +17,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Letterhead } from "@/components/print/Letterhead";
-import { allInvoicesQuery, allPaymentsLiteQuery, classesQuery, studentsQuery } from "@/lib/queries";
-import { monthLabel, recentMonths } from "@/lib/fees";
+import {
+  allInvoicesQuery,
+  allPaymentsLiteQuery,
+  classesQuery,
+  lateFeesChargedQuery,
+  settingsQuery,
+  studentsQuery,
+} from "@/lib/queries";
+import { lateFeeDue, monthLabel, recentMonths, todayIso } from "@/lib/fees";
 import { downloadFile, inr, shortDate, toCsv } from "@/lib/format";
 import { buildDueList } from "@/lib/dues";
 
@@ -37,6 +44,8 @@ function DueListPage() {
   const classes = useQuery(classesQuery());
   const invoices = useQuery(allInvoicesQuery());
   const payments = useQuery(allPaymentsLiteQuery());
+  const settings = useQuery(settingsQuery());
+  const lateCharged = useQuery(lateFeesChargedQuery());
 
   const className = (id: string | null) =>
     classes.data?.find((c) => c.id === id)?.name ?? "Unassigned";
@@ -46,6 +55,14 @@ function DueListPage() {
       invoices.data ?? [],
       (payments.data ?? []).map((p) => ({ invoice_id: p.invoice_id, amount: Number(p.amount) })),
       month === "all" ? null : month,
+      (inv, owed) =>
+        lateFeeDue({
+          dueDate: inv.due_date ?? null,
+          ratePerDay: Number(settings.data?.late_fee_per_day ?? 0),
+          outstanding: owed,
+          alreadyCharged: lateCharged.data?.[inv.id] ?? 0,
+          asOf: todayIso(),
+        }),
     );
     const byId = new Map((students.data ?? []).map((s) => [s.id, s]));
     const q = term.trim().toLowerCase();
@@ -63,7 +80,7 @@ function DueListPage() {
             .some((v) => String(v).toLowerCase().includes(q)),
       )
       .sort((a, b) => b.due - a.due);
-  }, [invoices.data, payments.data, students.data, month, classId, term]);
+  }, [invoices.data, payments.data, students.data, settings.data, lateCharged.data, month, classId, term]);
 
   const totalDue = rows.reduce((s, r) => s + r.due, 0);
 
@@ -173,7 +190,7 @@ function DueListPage() {
               <th className="px-4 py-2.5 font-medium">Class</th>
               <th className="px-4 py-2.5 font-medium">Guardian · Mobile</th>
               <th className="px-4 py-2.5 font-medium">Months due</th>
-              <th className="px-4 py-2.5 text-right font-medium">Amount due</th>
+              <th className="px-4 py-2.5 text-right font-medium">Amount due (incl. late fee)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">

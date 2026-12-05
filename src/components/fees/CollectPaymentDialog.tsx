@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -26,8 +26,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { logActivity } from "@/lib/activity";
 import { inr } from "@/lib/format";
-import { PAYMENT_MODES, invoiceStatus, monthLabel } from "@/lib/fees";
-import type { InvoiceRow } from "@/lib/queries";
+import { LATE_FEE_HEAD, PAYMENT_MODES, invoiceStatus, lateFeeDue, monthLabel, todayIso } from "@/lib/fees";
+import { lateFeesChargedQuery, settingsQuery, type InvoiceRow } from "@/lib/queries";
 import { useAuth } from "@/lib/auth";
 
 type Props = {
@@ -48,19 +48,47 @@ export function CollectPaymentDialog({
   const { profile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const outstanding = invoice ? Math.max(Number(invoice.total_amount) - alreadyPaid, 0) : 0;
+  const settings = useQuery(settingsQuery());
+  const charged = useQuery(lateFeesChargedQuery());
+  const billDue = invoice ? Math.max(Number(invoice.total_amount) - alreadyPaid, 0) : 0;
 
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("cash");
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState(new Date().toISOString().slice(0, 10));
   const [remarks, setRemarks] = useState("");
+  const [fine, setFine] = useState("0");
+
+  const suggestedFine = invoice
+    ? lateFeeDue({
+        dueDate: invoice.due_date,
+        ratePerDay: Number(settings.data?.late_fee_per_day ?? 0),
+        outstanding: billDue,
+        alreadyCharged: charged.data?.[invoice.id] ?? 0,
+        asOf: paidOn || todayIso(),
+      })
+    : 0;
+  useEffect(() => {
+    if (open) setFine(String(suggestedFine));
+  }, [open, suggestedFine]);
+  const fineValue = Math.max(Number(fine) || 0, 0);
+  const outstanding = billDue + fineValue;
 
   const collect = useMutation({
     mutationFn: async () => {
       if (!student || !invoice) throw new Error("Select a bill first");
       const value = Number(amount);
       if (!value || value <= 0) throw new Error("Enter the amount received");
+
+      if (fineValue > 0) {
+        const { error: fineError } = await supabase.from("invoice_extra_charges").insert({
+          invoice_id: invoice.id,
+          head: LATE_FEE_HEAD,
+          amount: fineValue,
+          note: `Paid late (due ${invoice.due_date ?? ""})`,
+        });
+        if (fineError) throw fineError;
+      }
 
       const { data: receiptNo, error: codeError } = await supabase.rpc("generate_receipt_no", {
         _year: new Date(paidOn).getFullYear(),
@@ -86,7 +114,10 @@ export function CollectPaymentDialog({
         .single();
       if (error) throw error;
 
-      const status = invoiceStatus(invoice, alreadyPaid + value);
+      const status = invoiceStatus(
+        { ...invoice, total_amount: Number(invoice.total_amount) + fineValue },
+        alreadyPaid + value,
+      );
       await supabase.from("fee_invoices").update({ status }).eq("id", invoice.id);
       await logActivity({
         action: "fee_collected",
@@ -99,6 +130,7 @@ export function CollectPaymentDialog({
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["fee_payments"] });
       void queryClient.invalidateQueries({ queryKey: ["fee_invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoice_extra_charges"] });
       setAmount("");
       setReference("");
       setRemarks("");
@@ -129,6 +161,18 @@ export function CollectPaymentDialog({
             <p className="flex justify-between">
               <span className="text-muted-foreground">Already received</span>
               <span className="num">{inr(alreadyPaid)}</span>
+            </p>
+            <p className="flex items-center justify-between gap-2">
+              <Label htmlFor="late_fine" className="font-normal text-muted-foreground">
+                Late fee{suggestedFine > 0 ? ` (${inr(suggestedFine)} due)` : ""}
+              </Label>
+              <Input
+                id="late_fine"
+                inputMode="decimal"
+                className="h-7 w-24 text-right"
+                value={fine}
+                onChange={(e) => setFine(e.target.value)}
+              />
             </p>
             <p className="mt-1 flex justify-between border-t border-border pt-1 font-medium">
               <span>Still due</span>

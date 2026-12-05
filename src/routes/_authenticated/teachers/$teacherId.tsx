@@ -1,3 +1,4 @@
+import { printIdCard } from "@/lib/print";
 import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
@@ -147,7 +148,7 @@ function TeacherDetailPage() {
         )}`}
         actions={
           <>
-            <Button variant="outline" onClick={() => window.print()}>
+            <Button variant="outline" onClick={printIdCard}>
               <Printer className="mr-2 size-4" /> Print ID card
             </Button>
             <Button asChild variant="outline">
@@ -296,7 +297,7 @@ function TeacherIdCard({
 
   return (
     <div id="print-surface" className="rounded-lg border border-border bg-card p-3">
-      <div className="overflow-hidden rounded-md border border-border">
+      <div className="id-card-face overflow-hidden rounded-md border border-border">
         <div className="flex items-center gap-2 bg-primary-deep px-3 py-2 text-primary-foreground">
           <Logo size={28} />
           <div className="min-w-0">

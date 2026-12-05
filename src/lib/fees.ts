@@ -109,3 +109,29 @@ export function monthBounds(month: string) {
   const last = new Date(Date.UTC(year,number,0)).getUTCDate();
   return { from: `${month.slice(0,7)}-01`, to: `${month.slice(0,7)}-${String(last).padStart(2,"0")}` };
 }
+
+/** Head name used when a late-payment fine is added to a bill. */
+export const LATE_FEE_HEAD = "Late fee";
+
+/**
+ * Fine still to be added to a bill: days past the due date × fine per day,
+ * minus any fine already added. Nothing is owed once the bill is fully paid.
+ */
+export function lateFeeDue(args: {
+  dueDate: string | null;
+  ratePerDay: number;
+  outstanding: number;
+  alreadyCharged: number;
+  asOf: string;
+}) {
+  const { dueDate, ratePerDay, outstanding, alreadyCharged, asOf } = args;
+  if (!dueDate || !(ratePerDay > 0) || outstanding <= 0.001) return 0;
+  const days = Math.floor((Date.parse(asOf.slice(0, 10)) - Date.parse(dueDate.slice(0, 10))) / 86400000);
+  if (!(days > 0)) return 0;
+  return Math.max(days * ratePerDay - alreadyCharged, 0);
+}
+
+export function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

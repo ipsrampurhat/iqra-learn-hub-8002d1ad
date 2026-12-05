@@ -1,4 +1,4 @@
-export type DueInvoice = { id: string; student_id: string; period_month: string; total_amount: number };
+export type DueInvoice = { id: string; student_id: string; period_month: string; total_amount: number; due_date?: string | null };
 export type DuePayment = { invoice_id: string | null; amount: number };
 
 export type DueEntry = { studentId: string; due: number; months: string[] };
@@ -11,6 +11,8 @@ export function buildDueList(
   invoices: DueInvoice[],
   payments: DuePayment[],
   month: string | null,
+  /** Extra amount owed on a bill, such as a pending late fine. */
+  extra?: (invoice: DueInvoice, owed: number) => number,
 ): DueEntry[] {
   const paid = new Map<string, number>();
   for (const p of payments) {
@@ -20,7 +22,8 @@ export function buildDueList(
   const byStudent = new Map<string, DueEntry>();
   for (const inv of invoices) {
     if (month && inv.period_month !== month) continue;
-    const owed = Number(inv.total_amount) - (paid.get(inv.id) ?? 0);
+    const base = Number(inv.total_amount) - (paid.get(inv.id) ?? 0);
+    const owed = base + (extra && base > 0.001 ? extra(inv, base) : 0);
     if (owed <= 0.001) continue;
     const entry = byStudent.get(inv.student_id) ?? { studentId: inv.student_id, due: 0, months: [] };
     entry.due += owed;

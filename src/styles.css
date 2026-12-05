@@ -258,4 +258,37 @@
   @page {
     margin: 12mm;
   }
+
+  html.print-id-card,
+  html.print-id-card body {
+    width: 85.6mm;
+    height: 54mm;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  html.print-id-card #print-surface {
+    width: 85.6mm !important;
+    height: 54mm !important;
+    max-width: none;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    print-color-adjust: exact;
+  }
+  html.print-id-card #print-surface > .id-card-face {
+    width: 85.6mm;
+    height: 54mm;
+    border-radius: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  html.print-id-card #print-surface > .id-card-face > :nth-child(2) {
+    flex: 1;
+  }
+  html.print-id-card .id-card-preview-label {
+    display: none !important;
+  }
 }

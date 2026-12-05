@@ -816,3 +816,20 @@ export const expensesQuery = () =>
       return (data ?? []) as unknown as ExpenseRow[];
     },
   });
+
+/** Late fines already added to bills, summed per bill. */
+export const lateFeesChargedQuery = () =>
+  queryOptions({
+    queryKey: ["invoice_extra_charges", "late_fees"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("invoice_extra_charges")
+        .select("invoice_id, amount")
+        .eq("head", "Late fee")
+        .limit(10000);
+      if (error) throw error;
+      const map: Record<string, number> = {};
+      for (const r of data ?? []) map[r.invoice_id] = (map[r.invoice_id] ?? 0) + Number(r.amount);
+      return map;
+    },
+  });
