@@ -1,11 +1,2 @@
-# Approved school changes
-- [x] Class IX/X, institution settings and logo upload
-- [x] Expanded student monthly fees and Excel import preview
-- [x] Enquiries, consent and staff joining letters
-- [x] Exam editing, books and due list
-- [x] Atomic bill-charge and salary-expense recording
-- [x] Salary payments, extra duty and salary slips
-- [x] Expenses and income/expense reports
-- [x] Complete document branding and repair form errors
-- [x] Validate imports, permissions and financial calculations; signed-in desktop/mobile checks
-- [x] Package security update and save changes
+# Roadmap
+No open tasks. Last finished: automatic monthly bills with fine, due list note, flexible ID card printing and ID Cards page, separate Exams and Results pages.

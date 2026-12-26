@@ -4,7 +4,18 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Eye, EyeOff, Loader2, Plus, Printer, Save, Pencil } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  CalendarClock,
+  Loader2,
+  Plus,
+  Printer,
+  Save,
+  Pencil,
+  Trophy,
+} from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -28,18 +39,15 @@ import {
   examMarksQuery,
   examQuery,
   examSubjectsQuery,
-  settingsQuery,
   studentsQuery,
-  type ExamSubjectRow,
-  type StudentRow,
 } from "@/lib/queries";
 import { logActivity } from "@/lib/activity";
-import { shortDate } from "@/lib/format";
-import { grade, percentOf, resultTotals } from "@/lib/exams";
+import { shortDate, timeLabel } from "@/lib/format";
+import { EXAM_TYPES, grade, percentOf, resultTotals } from "@/lib/exams";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_authenticated/exams/$examId")({
-  head: () => pageHead("Exam marks and report cards", "Exam marks and report cards for IQRA Public Mission academic support centre."),
+  head: () => pageHead("Exam marks and routine", "Exam marks entry and routine for IQRA Public Mission academic support centre."),
   component: ExamDetailPage,
 });
 
@@ -53,12 +61,14 @@ function ExamDetailPage() {
   const marks = useQuery(examMarksQuery(examId));
   const students = useQuery(studentsQuery());
   const classes = useQuery(classesQuery());
-  const settings = useQuery(settingsQuery());
 
   const [grid, setGrid] = useState<Record<string, string>>({});
   const [subjectOpen, setSubjectOpen] = useState(false);
   const [subjectForm, setSubjectForm] = useState({ name: "", max_marks: "100", pass_marks: "33" });
-  const [printing, setPrinting] = useState(false);
+  const [printMode, setPrintMode] = useState<"routine" | "blank" | null>(null);
+  const [timetable, setTimetable] = useState<
+    Record<string, { exam_date: string; start_time: string; end_time: string }>
+  >({});
   const [editOpen, setEditOpen] = useState(false);
 
   const roster = useMemo(
@@ -80,6 +90,43 @@ function ExamDetailPage() {
     }
     setGrid(next);
   }, [marks.data]);
+
+  useEffect(() => {
+    const next: typeof timetable = {};
+    for (const sub of subjects.data ?? []) {
+      next[sub.id] = {
+        exam_date: sub.exam_date ?? "",
+        start_time: (sub.start_time ?? "").slice(0, 5),
+        end_time: (sub.end_time ?? "").slice(0, 5),
+      };
+    }
+    setTimetable(next);
+  }, [subjects.data]);
+
+  const saveTimetable = useMutation({
+    mutationFn: async () => {
+      for (const sub of subjects.data ?? []) {
+        const t = timetable[sub.id];
+        if (!t) continue;
+        if (t.start_time && t.end_time && t.end_time <= t.start_time)
+          throw new Error(`${sub.name}: the end time must be after the start time`);
+        const { error } = await supabase
+          .from("exam_subjects")
+          .update({
+            exam_date: t.exam_date || null,
+            start_time: t.start_time || null,
+            end_time: t.end_time || null,
+          })
+          .eq("id", sub.id);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["exam_subjects"] });
+      toast.success("Exam routine saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const addSubject = useMutation({
     mutationFn: async () => {
@@ -145,15 +192,12 @@ function ExamDetailPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const togglePublish = useMutation({
+  const toggleArchive = useMutation({
     mutationFn: async (next: boolean) => {
-      const { error } = await supabase
-        .from("exams")
-        .update({ is_published: next })
-        .eq("id", examId);
+      const { error } = await supabase.from("exams").update({ is_archived: next }).eq("id", examId);
       if (error) throw error;
       await logActivity({
-        action: next ? "results_published" : "results_unpublished",
+        action: next ? "exam_archived" : "exam_restored",
         entityType: "exam",
         entityId: examId,
         entityLabel: exam.data?.name ?? null,
@@ -162,7 +206,7 @@ function ExamDetailPage() {
     onSuccess: (_d, next) => {
       void queryClient.invalidateQueries({ queryKey: ["exam", examId] });
       void queryClient.invalidateQueries({ queryKey: ["exams"] });
-      toast.success(next ? "Results are now visible to families" : "Results hidden from families");
+      toast.success(next ? "Exam archived — marks are kept" : "Exam restored");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -198,11 +242,16 @@ function ExamDetailPage() {
       <PageHeader
         eyebrow={`${className} · ${shortDate(e.start_date)}`}
         title={e.name}
-        description="Enter marks subject by subject. Type A when a child was absent."
+        description="Set the routine and enter marks subject by subject. Type A when a child was absent. Results are on the Results page."
         actions={
           <>
-            <Button variant="outline" onClick={() => setPrinting(true)}>
-              <Printer className="mr-2 size-4" /> Report cards
+            <Button asChild variant="outline">
+              <Link to="/results" search={{ exam: e.id }}>
+                <Trophy className="mr-2 size-4" /> View results
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={() => setPrintMode("blank")}>
+              <Printer className="mr-2 size-4" /> Blank marks sheet
             </Button>
             {editable && (
               <>
@@ -214,15 +263,15 @@ function ExamDetailPage() {
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => togglePublish.mutate(!e.is_published)}
-                  disabled={togglePublish.isPending}
+                  onClick={() => toggleArchive.mutate(!e.is_archived)}
+                  disabled={toggleArchive.isPending}
                 >
-                  {e.is_published ? (
-                    <EyeOff className="mr-2 size-4" />
+                  {e.is_archived ? (
+                    <ArchiveRestore className="mr-2 size-4" />
                   ) : (
-                    <Eye className="mr-2 size-4" />
+                    <Archive className="mr-2 size-4" />
                   )}
-                  {e.is_published ? "Unpublish" : "Publish results"}
+                  {e.is_archived ? "Restore exam" : "Archive exam"}
                 </Button>
                 <Button onClick={() => saveMarks.mutate()} disabled={saveMarks.isPending}>
                   {saveMarks.isPending ? (
@@ -252,12 +301,78 @@ function ExamDetailPage() {
         ) : (
           <Badge variant="outline">Draft — families cannot see marks yet</Badge>
         )}
+        {e.is_archived && <Badge variant="secondary">Archived</Badge>}
         {subs.map((s) => (
           <Badge key={s.id} variant="secondary">
             {s.name} · {s.max_marks}
           </Badge>
         ))}
       </div>
+
+      {subs.length > 0 && (
+        <section className="mb-5 rounded-lg border border-border bg-card">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <CalendarClock className="size-4" /> Exam routine
+            </h2>
+            <div className="ml-auto flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setPrintMode("routine")}>
+                <Printer className="mr-2 size-4" /> Print routine
+              </Button>
+              {editable && (
+                <Button
+                  size="sm"
+                  onClick={() => saveTimetable.mutate()}
+                  disabled={saveTimetable.isPending}
+                >
+                  Save routine
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="divide-y divide-border">
+            {subs.map((sub) => {
+              const t = timetable[sub.id] ?? { exam_date: "", start_time: "", end_time: "" };
+              const change = (c: Partial<typeof t>) =>
+                setTimetable((prev) => ({ ...prev, [sub.id]: { ...t, ...c } }));
+              return (
+                <div
+                  key={sub.id}
+                  className="grid items-center gap-2 px-4 py-2 sm:grid-cols-[minmax(0,1fr)_11rem_8rem_8rem]"
+                >
+                  <p className="min-w-0 truncate text-sm font-medium">
+                    {sub.name}
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      Full {sub.max_marks} · Pass {sub.pass_marks}
+                    </span>
+                  </p>
+                  <Input
+                    type="date"
+                    aria-label={`${sub.name} exam date`}
+                    value={t.exam_date}
+                    disabled={!editable}
+                    onChange={(ev) => change({ exam_date: ev.target.value })}
+                  />
+                  <Input
+                    type="time"
+                    aria-label={`${sub.name} start time`}
+                    value={t.start_time}
+                    disabled={!editable}
+                    onChange={(ev) => change({ start_time: ev.target.value })}
+                  />
+                  <Input
+                    type="time"
+                    aria-label={`${sub.name} end time`}
+                    value={t.end_time}
+                    disabled={!editable}
+                    onChange={(ev) => change({ end_time: ev.target.value })}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {subs.length === 0 ? (
         <p className="rounded-lg border border-border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
@@ -370,118 +485,97 @@ function ExamDetailPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={printing} onOpenChange={setPrinting}>
+      <Dialog open={printMode !== null} onOpenChange={(v) => !v && setPrintMode(null)}>
         <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Report cards — {e.name}</DialogTitle>
+            <DialogTitle>
+              {printMode === "routine" ? "Exam routine" : "Blank marks sheet"} — {e.name}
+            </DialogTitle>
           </DialogHeader>
-          <div id="print-surface" className="space-y-6">
-            {roster.map((s) => (
-              <ReportCard
-                key={s.id}
-                student={s}
-                subjects={subs}
-                grid={grid}
-                examName={e.name}
-                className={className}
-                orgName={settings.data?.org_name ?? "IQRA Public Mission"}
-                orgAddress={settings.data?.address ?? null}
-              />
-            ))}
+          <div id="print-surface" className="rounded-lg border border-border bg-card p-4">
+            <Letterhead
+              title={`${printMode === "routine" ? "Exam routine" : "Marks sheet"} — ${e.name}`}
+            />
+            <p className="py-2 text-center text-sm">
+              Class {className} · {EXAM_TYPES.find((t) => t.value === e.exam_type)?.label ?? e.exam_type}
+            </p>
+            {printMode === "routine" ? (
+              <table className="w-full border border-border text-sm">
+                <thead>
+                  <tr className="bg-muted text-left text-xs uppercase tracking-wider">
+                    <th className="border border-border px-2 py-1.5">Date</th>
+                    <th className="border border-border px-2 py-1.5">Time</th>
+                    <th className="border border-border px-2 py-1.5">Subject</th>
+                    <th className="border border-border px-2 py-1.5 text-right">Full marks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...subs]
+                    .sort((a, b) =>
+                      `${timetable[a.id]?.exam_date ?? "9"}${timetable[a.id]?.start_time ?? ""}`.localeCompare(
+                        `${timetable[b.id]?.exam_date ?? "9"}${timetable[b.id]?.start_time ?? ""}`,
+                      ),
+                    )
+                    .map((sub) => {
+                      const t = timetable[sub.id];
+                      return (
+                        <tr key={sub.id}>
+                          <td className="border border-border px-2 py-1.5">
+                            {t?.exam_date ? shortDate(t.exam_date) : "—"}
+                          </td>
+                          <td className="num border border-border px-2 py-1.5">
+                            {t?.start_time
+                              ? `${timeLabel(t.start_time)}${t.end_time ? ` – ${timeLabel(t.end_time)}` : ""}`
+                              : "—"}
+                          </td>
+                          <td className="border border-border px-2 py-1.5">{sub.name}</td>
+                          <td className="num border border-border px-2 py-1.5 text-right">
+                            {sub.max_marks}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            ) : (
+              <table className="w-full border border-border text-xs">
+                <thead>
+                  <tr className="bg-muted text-left">
+                    <th className="border border-border px-2 py-1.5">Roll</th>
+                    <th className="border border-border px-2 py-1.5">Student</th>
+                    {subs.map((sub) => (
+                      <th key={sub.id} className="border border-border px-2 py-1.5 text-center">
+                        {sub.name}
+                        <span className="block font-normal">({sub.max_marks})</span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {roster.map((st) => (
+                    <tr key={st.id}>
+                      <td className="num border border-border px-2 py-2">{st.roll_no ?? ""}</td>
+                      <td className="border border-border px-2 py-2">{st.full_name}</td>
+                      {subs.map((sub) => (
+                        <td key={sub.id} className="border border-border px-2 py-2" />
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <div className="mt-8 flex justify-between text-xs text-muted-foreground">
+              <p className="border-t border-foreground/60 pt-0.5">Teacher signature</p>
+              <AuthorisedSignature label="Principal / Authorised" />
+            </div>
           </div>
           <DialogFooter>
             <Button onClick={() => window.print()}>
-              <Printer className="mr-2 size-4" /> Print all
+              <Printer className="mr-2 size-4" /> Print
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </AppShell>
-  );
-}
-
-function ReportCard({
-  student,
-  subjects,
-  grid,
-  examName,
-  className,
-  orgName,
-  orgAddress,
-}: {
-  student: StudentRow;
-  subjects: ExamSubjectRow[];
-  grid: Record<string, string>;
-  examName: string;
-  className: string;
-  orgName: string;
-  orgAddress: string | null;
-}) {
-  const t = resultTotals(student.id, subjects, grid);
-  const pct = percentOf(t);
-  return (
-    <article className="break-inside-avoid rounded-lg border border-border bg-card p-4">
-      <Letterhead title={`Report card — ${examName}`} />
-      <div className="grid gap-x-6 gap-y-1 py-3 text-sm sm:grid-cols-2">
-        <p>
-          <span className="text-muted-foreground">Student: </span>
-          {student.full_name}
-        </p>
-        <p className="num">
-          <span className="text-muted-foreground">ID: </span>
-          {student.student_code}
-        </p>
-        <p>
-          <span className="text-muted-foreground">Class: </span>
-          {className}
-        </p>
-        <p>
-          <span className="text-muted-foreground">Roll: </span>
-          {student.roll_no ?? "—"}
-        </p>
-      </div>
-      <table className="w-full border-t border-border text-sm">
-        <thead>
-          <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground">
-            <th className="py-1.5 font-medium">Subject</th>
-            <th className="py-1.5 text-right font-medium">Full</th>
-            <th className="py-1.5 text-right font-medium">Obtained</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {subjects.map((sub) => {
-            const raw = (grid[`${student.id}:${sub.id}`] ?? "").trim();
-            return (
-              <tr key={sub.id}>
-                <td className="py-1.5">{sub.name}</td>
-                <td className="num py-1.5 text-right">{sub.max_marks}</td>
-                <td className="num py-1.5 text-right">
-                  {raw === "" ? "—" : raw.toUpperCase() === "A" ? "Absent" : raw}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-        <tfoot>
-          <tr className="border-t border-border font-semibold">
-            <td className="py-1.5">Total</td>
-            <td className="num py-1.5 text-right">{t.max}</td>
-            <td className="num py-1.5 text-right">{t.obtained}</td>
-          </tr>
-        </tfoot>
-      </table>
-      <div className="mt-3 flex flex-wrap justify-between gap-3 border-t border-border pt-2 text-sm">
-        <p>
-          <span className="text-muted-foreground">Percentage: </span>
-          <span className="num font-semibold">{pct}%</span>
-        </p>
-        <p>
-          <span className="text-muted-foreground">Grade: </span>
-          <span className="font-semibold">{grade(pct)}</span>
-        </p>
-        <p className="self-end border-t border-foreground/60 pt-0.5 text-xs text-muted-foreground">Class teacher signature</p>
-        <AuthorisedSignature label="Principal / Authorised" />
-      </div>
-    </article>
   );
 }

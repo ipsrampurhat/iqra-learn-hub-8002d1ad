@@ -1,3 +1,4 @@
+import { StudentBills } from "@/components/fees/StudentBills";
 import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
@@ -235,20 +236,7 @@ function PortalPage() {
             <h3 className="mb-2 flex items-center gap-2 font-display text-base font-semibold">
               <IndianRupee className="size-4" /> Fee history
             </h3>
-            <div className="divide-y divide-border rounded-lg border border-border bg-card">
-              {(invoices.data ?? []).slice(0, 12).map((i) => (
-                <div key={i.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                  <span>{monthLabel(i.period_month)}</span>
-                  <span className="num ml-auto">{inr(Number(i.total_amount))}</span>
-                  <Badge variant={i.status === "paid" ? "default" : "outline"}>{i.status}</Badge>
-                </div>
-              ))}
-              {(invoices.data ?? []).length === 0 && (
-                <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                  No bills raised yet.
-                </p>
-              )}
-            </div>
+            <StudentBills studentId={child.id} />
           </section>
         </div>
       )}

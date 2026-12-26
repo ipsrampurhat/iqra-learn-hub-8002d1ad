@@ -18,6 +18,8 @@ import {
   BookMarked,
   Banknote,
   PiggyBank,
+  IdCard,
+  Trophy,
 } from "lucide-react";
 import type { Permission } from "@/lib/roles";
 
@@ -54,6 +56,7 @@ export const NAV: NavGroup[] = [
       { label: "Enquiries", to: "/enquiries", icon: ClipboardList, permission: "enquiries.manage" },
       { label: "Teachers", to: "/teachers", icon: GraduationCap, permission: "teachers.view" },
       { label: "New Teacher", to: "/teachers/new", icon: UserPlus, permission: "teachers.manage" },
+      { label: "ID Cards", to: "/id-cards", icon: IdCard, permission: "students.view" },
     ],
   },
   {
@@ -67,7 +70,8 @@ export const NAV: NavGroup[] = [
       { label: "Transport", to: "/transport", icon: Bus, permission: "transport.view" },
       { label: "Attendance", to: "/attendance", icon: CalendarCheck, permission: "attendance.view" },
       { label: "Homework", to: "/homework", icon: BookOpen, permission: "homework.view" },
-      { label: "Exams & Results", to: "/exams", icon: GraduationCap, permission: "exams.view" },
+      { label: "Exams", to: "/exams", icon: GraduationCap, permission: "exams.view" },
+      { label: "Results", to: "/results", icon: Trophy, permission: "exams.view" },
       { label: "Reports", to: "/reports", icon: BarChart3, permission: "reports.view" },
     ],
   },

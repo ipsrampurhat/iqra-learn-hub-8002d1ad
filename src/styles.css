@@ -259,37 +259,34 @@
     margin: 12mm;
   }
 
-  html.print-id-card,
-  html.print-id-card body {
-    width: var(--id-card-w);
-    height: var(--id-card-h);
+  html.print-id-sheet,
+  html.print-id-sheet body {
     margin: 0 !important;
     padding: 0 !important;
-    overflow: hidden !important;
+    background: #fff !important;
   }
-  html.print-id-card #print-surface {
-    width: var(--id-card-w) !important;
-    height: var(--id-card-h) !important;
+  html.print-id-sheet #print-surface {
     max-width: none;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    overflow: hidden !important;
+    background: #fff;
+  }
+  html.print-id-sheet #print-surface * {
     print-color-adjust: exact;
   }
-  html.print-id-card #print-surface > .id-card-face {
-    width: var(--id-card-w);
-    height: var(--id-card-h);
-    border-radius: 0;
-    border: 0;
-    display: flex;
-    flex-direction: column;
+  .id-sheet-page {
+    break-after: page;
+    break-inside: avoid;
   }
-  html.print-id-card #print-surface > .id-card-face > :nth-child(2) {
-    flex: 1;
+  .id-sheet-page:last-child {
+    break-after: auto;
   }
-  html.print-id-card .id-card-preview-label {
-    display: none !important;
+}
+
+/* Sheets of ID cards wait off-screen until the print dialog opens. */
+@media screen {
+  .id-print-root {
+    position: fixed;
+    left: -100000px;
+    top: 0;
   }
 }
 
@@ -302,7 +299,4 @@
   aspect-ratio: 363 / 237;
   display: flex;
   flex-direction: column;
-}
-.id-card-face > :nth-child(2) {
-  flex: 1;
 }

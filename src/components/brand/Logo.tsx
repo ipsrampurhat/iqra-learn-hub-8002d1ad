@@ -2,7 +2,16 @@ import logo from "@/assets/iqra-logo.png";
 import { cn } from "@/lib/utils";
 import { useOrgLogo } from "@/lib/branding";
 
-export function Logo({ className, size = 40 }: { className?: string; size?: number }) {
+export function Logo({
+  className,
+  size = 40,
+  eager = false,
+}: {
+  className?: string;
+  size?: number;
+  /** Load at once; needed for off-screen print sheets. */
+  eager?: boolean;
+}) {
   const custom = useOrgLogo();
   return (
     <img
@@ -10,7 +19,7 @@ export function Logo({ className, size = 40 }: { className?: string; size?: numb
       alt="IQRA Public Mission emblem"
       width={size}
       height={size}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       className={cn("shrink-0 object-contain", className)}
       style={{ width: size, height: size }}
     />

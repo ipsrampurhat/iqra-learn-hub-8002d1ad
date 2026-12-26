@@ -16,3 +16,5 @@
 - Keep reusable document branding in the print components and serve custom logos through private signed storage links.
 - The authorised signature image follows the logo rule: stored privately in org-assets, shown via signed links, rendered only through components/print/AuthorisedSignature.
 - ID cards use the 3.63 × 2.37 in PVC size from ID_CARD_SIZE (print.ts) mirrored by --id-card-w/h in styles.css.
+- ID card printing goes through components/print/IdCardPrintDialog, which paginates cards into a body-level #print-surface so any paper or card size prints exactly; card artwork lives only in components/print/IdCards.
+- Monthly bills are created by the idempotent ensure_monthly_bills database function, called when fee staff open a fees screen rather than on a schedule, to avoid running cost.

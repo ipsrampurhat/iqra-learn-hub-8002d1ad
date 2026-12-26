@@ -1,3 +1,4 @@
+import { useAutoBills } from "@/lib/auto-bills";
 import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function DashboardPage() {
   const { profile, primaryRole, isStaff, can } = useAuth();
+  useAutoBills();
   const students = useQuery(studentsQuery());
   const classes = useQuery(classesQuery());
   const routes = useQuery(routesQuery());

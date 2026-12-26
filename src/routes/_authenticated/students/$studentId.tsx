@@ -1,5 +1,7 @@
 import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
-import { printIdCard } from "@/lib/print";
+import { IdCardPreview, studentCard } from "@/components/print/IdCards";
+import { IdCardPrintDialog } from "@/components/print/IdCardPrintDialog";
+import { StudentBills } from "@/components/fees/StudentBills";
 import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
@@ -33,6 +35,7 @@ function StudentDetailPage() {
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
 
   const student = useQuery(studentQuery(studentId));
   const classes = useQuery(classesQuery());
@@ -152,7 +155,7 @@ function StudentDetailPage() {
         } · Admitted ${shortDate(s.admission_date)}`}
         actions={
           <>
-            <Button variant="outline" onClick={printIdCard}>
+            <Button variant="outline" onClick={() => setPrintOpen(true)}>
               <Printer className="mr-2 size-4" /> Print ID card
             </Button>
             <Button asChild variant="outline">
@@ -261,6 +264,12 @@ function StudentDetailPage() {
               ["Payable each month", inr(monthlyTotal(s))],
             ]}
           />
+          {can("fees.view") && (
+            <section>
+              <h2 className="mb-2 text-sm font-semibold">Bills, fine and dues</h2>
+              <StudentBills studentId={s.id} />
+            </section>
+          )}
           {s.notes && (
             <DetailCard title="Office notes" rows={[["Note", s.notes]]} />
           )}
@@ -268,21 +277,18 @@ function StudentDetailPage() {
 
         <div>
           <div className="sticky top-20 space-y-3">
-            <IdCard
-              student={s}
-              className={className}
-              sectionName={sectionName}
-              photoUrl={photo}
-              orgName={settings.data?.org_name ?? "IQRA Public Mission"}
-              orgAddress={settings.data?.address ?? null}
-              orgMobile={settings.data?.mobile ?? null}
-            />
+            <IdCardPreview card={studentCard(s, className, sectionName)} />
             <p className="text-center text-xs text-muted-foreground">
-              Use Print to produce the card at standard ID size.
+              Print ID card lets you choose paper, card size and position.
             </p>
           </div>
         </div>
       </div>
+      <IdCardPrintDialog
+        open={printOpen}
+        onOpenChange={setPrintOpen}
+        cards={[studentCard(s, className, sectionName)]}
+      />
     </AppShell>
   );
 }
@@ -303,92 +309,3 @@ function DetailCard({ title, rows }: { title: string; rows: [string, string][] }
   );
 }
 
-function IdCard({
-  student,
-  className,
-  sectionName,
-  photoUrl,
-  orgName,
-  orgAddress,
-  orgMobile,
-}: {
-  student: {
-    student_code: string;
-    full_name: string;
-    father_name: string | null;
-    guardian_mobile: string | null;
-    dob: string | null;
-    village: string | null;
-    bus_number: string | null;
-  };
-  className: string;
-  sectionName: string | null;
-  photoUrl: string | null;
-  orgName: string;
-  orgAddress: string | null;
-  orgMobile: string | null;
-}) {
-  const org = useQuery(settingsQuery()).data;
-  const [qr, setQr] = useState<string | null>(null);
-  useEffect(() => {
-    void QRCode.toDataURL(student.student_code, { margin: 0, width: 200 }).then(setQr);
-  }, [student.student_code]);
-
-  return (
-    <div id="print-surface" className="rounded-lg border border-border bg-card p-3">
-      <div className="id-card-face overflow-hidden rounded-md border border-border">
-        <div className="flex items-center gap-2 bg-primary-deep px-3 py-2 text-primary-foreground">
-          <Logo size={28} />
-          <div className="min-w-0">
-            <p className="truncate font-display text-[0.8rem] font-semibold leading-tight">
-              {orgName}
-            </p>
-            <p className="truncate text-[0.55rem] uppercase tracking-[0.12em] text-primary-foreground/70">
-              Student Identity Card
-            </p>
-            {org?.reg_no && <p className="text-[0.5rem]">Govt. Reg. No {org.reg_no}</p>}
-          </div>
-        </div>
-        <div className="flex gap-3 bg-card p-3">
-          <div className="size-20 shrink-0 overflow-hidden rounded border border-border bg-muted">
-            {photoUrl ? (
-              <img src={photoUrl} alt={student.full_name} className="size-full object-cover" />
-            ) : (
-              <div className="grid size-full place-items-center text-[0.55rem] text-muted-foreground">
-                No photo
-              </div>
-            )}
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="truncate text-sm font-semibold leading-tight">{student.full_name}</p>
-            <p className="num text-[0.65rem] text-primary">{student.student_code}</p>
-            <CardRow label="Class" value={`${className}${sectionName ? ` · ${sectionName}` : ""}`} />
-            <CardRow label="Father" value={student.father_name ?? "—"} />
-            <CardRow label="Contact" value={student.guardian_mobile ?? "—"} />
-            {student.bus_number && <CardRow label="Bus" value={student.bus_number} />}
-          </div>
-          {qr && <img src={qr} alt="" className="size-14 shrink-0 self-end" />}
-        </div>
-        <div className="flex items-end justify-between gap-2 border-t border-border bg-muted px-3 py-1.5">
-          <p className="min-w-0 truncate text-[0.55rem] text-muted-foreground">
-            {org?.run_by && <span className="block">{org.run_by}</span>}
-            {orgAddress ?? "Address not set"} {orgMobile ? `· ${orgMobile}` : ""}
-          </p>
-          <AuthorisedSignature size="sm" label="Authorised sign" className="shrink-0" />
-        </div>
-      </div>
-      <Badge variant="outline" className="id-card-preview-label mt-3 w-full justify-center border-gold/40 bg-gold-soft text-gold-foreground">
-        ID card preview
-      </Badge>
-    </div>
-  );
-}
-
-function CardRow({ label, value }: { label: string; value: string }) {
-  return (
-    <p className="flex gap-1.5 text-[0.6rem] leading-snug">
-      <span className="w-12 shrink-0 uppercase tracking-wider text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate">{value}</span>
-    </p>
-  );
-}

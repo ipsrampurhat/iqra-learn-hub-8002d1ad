@@ -51,6 +51,11 @@ export const ONE_TIME_HEADS = [
   "Other",
 ] as const;
 
+/** A bill is never due before the student was admitted. */
+function laterDate(due: string, admission: string | null | undefined) {
+  return admission && admission.slice(0, 10) > due ? admission.slice(0, 10) : due;
+}
+
 export function invoiceFromStudent(student: StudentRow, month: string, dueDay: number) {
   const n = (v: unknown) => Number(v ?? 0) || 0;
   const heads = Object.fromEntries(
@@ -69,7 +74,10 @@ export function invoiceFromStudent(student: StudentRow, month: string, dueDay: n
     extra_charges: 0,
     discount: n(student.discount),
     total_amount: Math.max(total, 0),
-    due_date: monthKey(due).slice(0, 8) + String(due.getDate()).padStart(2, "0"),
+    due_date: laterDate(
+      monthKey(due).slice(0, 8) + String(due.getDate()).padStart(2, "0"),
+      student.admission_date,
+    ),
     status: "unpaid",
   };
 }

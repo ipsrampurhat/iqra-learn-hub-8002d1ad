@@ -334,6 +334,8 @@ export type Database = {
       exam_subjects: {
         Row: {
           created_at: string
+          end_time: string | null
+          exam_date: string | null
           exam_id: string
           id: string
           is_active: boolean
@@ -341,10 +343,13 @@ export type Database = {
           name: string
           pass_marks: number
           sort_order: number
+          start_time: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          end_time?: string | null
+          exam_date?: string | null
           exam_id: string
           id?: string
           is_active?: boolean
@@ -352,9 +357,12 @@ export type Database = {
           name: string
           pass_marks?: number
           sort_order?: number
+          start_time?: string | null
         }
         Update: {
           created_at?: string
+          end_time?: string | null
+          exam_date?: string | null
           exam_id?: string
           id?: string
           is_active?: boolean
@@ -362,6 +370,7 @@ export type Database = {
           name?: string
           pass_marks?: number
           sort_order?: number
+          start_time?: string | null
         }
         Relationships: [
           {
@@ -380,6 +389,7 @@ export type Database = {
           created_by: string | null
           exam_type: string
           id: string
+          is_archived: boolean
           is_published: boolean
           name: string
           session_id: string | null
@@ -392,6 +402,7 @@ export type Database = {
           created_by?: string | null
           exam_type?: string
           id?: string
+          is_archived?: boolean
           is_published?: boolean
           name: string
           session_id?: string | null
@@ -403,6 +414,7 @@ export type Database = {
           created_by?: string | null
           exam_type?: string
           id?: string
+          is_archived?: boolean
           is_published?: boolean
           name?: string
           session_id?: string | null
@@ -1635,6 +1647,7 @@ export type Database = {
         Returns: boolean
       }
       can_see_class: { Args: { _class_id: string }; Returns: boolean }
+      ensure_monthly_bills: { Args: { _only_month?: string }; Returns: number }
       generate_receipt_no: { Args: { _year: number }; Returns: string }
       generate_salary_slip_no: { Args: { _year: number }; Returns: string }
       generate_student_code: { Args: { _year: number }; Returns: string }

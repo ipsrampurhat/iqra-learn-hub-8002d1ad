@@ -43,6 +43,27 @@
       "when": 1796492768942,
       "tag": "0005_org_signature",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798306574910,
+      "tag": "0006_auto_bills_exam_timetable",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798306667270,
+      "tag": "0007_exam_archive_flag",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798307165672,
+      "tag": "0008_bill_due_not_before_admission",
+      "breakpoints": true
     }
   ]
 }

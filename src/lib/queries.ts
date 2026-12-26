@@ -471,6 +471,7 @@ export type ExamRow = {
   session_id: string | null;
   start_date: string | null;
   is_published: boolean;
+  is_archived: boolean;
   created_at: string;
 };
 
@@ -481,6 +482,9 @@ export type ExamSubjectRow = {
   max_marks: number;
   pass_marks: number;
   sort_order: number;
+  exam_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
 };
 
 export type MarkRow = {

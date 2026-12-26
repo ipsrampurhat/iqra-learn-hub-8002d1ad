@@ -9,6 +9,8 @@ import { invoiceFromStudent, lateFeeDue, monthBounds } from "../lib/fees";
 import { overtimeAmount, salaryNet } from "../lib/payroll";
 import { parseImportRows, toIsoDate } from "../lib/student-import";
 import { can } from "../lib/roles";
+import { buildResults, resultSummary } from "../lib/exams";
+import { DEFAULT_ID_PRINT, cardSizeMm, sheetLayout } from "../lib/print";
 
 describe("school rules", () => {
   const fine = (o: Partial<Parameters<typeof lateFeeDue>[0]>) =>
@@ -82,5 +84,57 @@ describe("school rules", () => {
   it("restricts salaries to finance roles", () => {
     expect(can(["teacher"], "salaries.manage")).toBe(false);
     expect(can(["accountant"], "salaries.manage")).toBe(true);
+  });
+  const subjects = [
+    { id: "m", exam_id: "e", name: "Maths", max_marks: 100, pass_marks: 33, sort_order: 0, exam_date: null, start_time: null, end_time: null },
+    { id: "b", exam_id: "e", name: "Bengali", max_marks: 100, pass_marks: 33, sort_order: 1, exam_date: null, start_time: null, end_time: null },
+  ];
+  const results = buildResults(["a", "b", "c", "d"], subjects, {
+    "a:m": "80", "a:b": "70",
+    "b:m": "90", "b:b": "60",
+    "c:m": "20", "c:b": "95",
+    "d:m": "A", "d:b": "A",
+  });
+  const of = (id: string) => results.find((r) => r.studentId === id)!;
+  it("gives equal totals the same position", () => {
+    expect(of("a").rank).toBe(1);
+    expect(of("b").rank).toBe(1);
+    expect(of("c").rank).toBe(3);
+  });
+  it("fails a student below pass marks in any subject", () => {
+    expect(of("c").passed).toBe(false);
+    expect(of("c").failedSubjects).toEqual(["Maths"]);
+    expect(of("a").passed).toBe(true);
+  });
+  it("gives no position to a student absent in every paper", () => {
+    expect(of("d").appeared).toBe(false);
+    expect(of("d").rank).toBe(null);
+  });
+  it("counts pass percentage among students who appeared", () => {
+    const sum = resultSummary(results);
+    expect(sum.appeared).toBe(3);
+    expect(sum.passed).toBe(2);
+    expect(sum.passPercent).toBe(66.7);
+  });
+  it("prints the PVC card at 92.2 by 60.2 mm by default", () =>
+    expect(cardSizeMm(DEFAULT_ID_PRINT)).toEqual({ w: 92.2, h: 60.2 }));
+  it("fits two columns and four rows of PVC cards on A4", () => {
+    const l = sheetLayout(DEFAULT_ID_PRINT);
+    expect(l.cols).toBe(2);
+    expect(l.rows).toBe(4);
+  });
+  it("turns the card upright and scales it", () =>
+    expect(cardSizeMm({ ...DEFAULT_ID_PRINT, size: "cr80", upright: true, scale: 50 })).toEqual({ w: 27, h: 42.8 }));
+  it("uses a card-sized page with one card for card printers", () => {
+    const l = sheetLayout({ ...DEFAULT_ID_PRINT, paper: "card" });
+    expect(l.perPage).toBe(1);
+    expect(l.pageW).toBe(92.2);
+  });
+  it("never makes a bill due before the admission date", () => {
+    const base = { id: "s", session_id: null, class_id: "c", monthly_guide_fee: 500, discount: 0 };
+    const late = invoiceFromStudent({ ...base, admission_date: "2026-12-12" } as never, "2026-12-01", 5);
+    const early = invoiceFromStudent({ ...base, admission_date: "2026-11-02" } as never, "2026-12-01", 5);
+    expect(late.due_date).toBe("2026-12-12");
+    expect(early.due_date).toBe("2026-12-05");
   });
 });

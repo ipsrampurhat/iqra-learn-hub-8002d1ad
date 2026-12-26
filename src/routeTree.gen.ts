@@ -18,6 +18,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedEnquiriesRouteImport } from './routes/_authenticated/enquiries'
 import { Route as AuthenticatedExpensesRouteImport } from './routes/_authenticated/expenses'
 import { Route as AuthenticatedHomeworkRouteImport } from './routes/_authenticated/homework'
+import { Route as AuthenticatedIdCardsRouteImport } from './routes/_authenticated/id-cards'
 import { Route as AuthenticatedPortalRouteImport } from './routes/_authenticated/portal'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSalariesRouteImport } from './routes/_authenticated/salaries'
@@ -30,6 +31,7 @@ import { Route as AuthenticatedFeesIndexRouteImport } from './routes/_authentica
 import { Route as AuthenticatedFeesPaymentIdRouteImport } from './routes/_authenticated/fees/$paymentId'
 import { Route as AuthenticatedFeesBooksRouteImport } from './routes/_authenticated/fees/books'
 import { Route as AuthenticatedFeesDuesRouteImport } from './routes/_authenticated/fees/dues'
+import { Route as AuthenticatedResultsIndexRouteImport } from './routes/_authenticated/results/index'
 import { Route as AuthenticatedStudentsIndexRouteImport } from './routes/_authenticated/students/index'
 import { Route as AuthenticatedStudentsStudentIdRouteImport } from './routes/_authenticated/students/$studentId'
 import { Route as AuthenticatedStudentsImportRouteImport } from './routes/_authenticated/students/import'
@@ -82,6 +84,11 @@ const AuthenticatedExpensesRoute = AuthenticatedExpensesRouteImport.update({
 const AuthenticatedHomeworkRoute = AuthenticatedHomeworkRouteImport.update({
   id: '/homework',
   path: '/homework',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedIdCardsRoute = AuthenticatedIdCardsRouteImport.update({
+  id: '/id-cards',
+  path: '/id-cards',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPortalRoute = AuthenticatedPortalRouteImport.update({
@@ -146,6 +153,12 @@ const AuthenticatedFeesDuesRoute = AuthenticatedFeesDuesRouteImport.update({
   path: '/fees/dues',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedResultsIndexRoute =
+  AuthenticatedResultsIndexRouteImport.update({
+    id: '/results/',
+    path: '/results/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStudentsIndexRoute =
   AuthenticatedStudentsIndexRouteImport.update({
     id: '/students/',
@@ -210,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/enquiries': typeof AuthenticatedEnquiriesRoute
   '/expenses': typeof AuthenticatedExpensesRoute
   '/homework': typeof AuthenticatedHomeworkRoute
+  '/id-cards': typeof AuthenticatedIdCardsRoute
   '/portal': typeof AuthenticatedPortalRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/salaries': typeof AuthenticatedSalariesRoute
@@ -227,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/teachers/new': typeof AuthenticatedTeachersNewRoute
   '/exams/': typeof AuthenticatedExamsIndexRoute
   '/fees/': typeof AuthenticatedFeesIndexRoute
+  '/results/': typeof AuthenticatedResultsIndexRoute
   '/students/': typeof AuthenticatedStudentsIndexRoute
   '/teachers/': typeof AuthenticatedTeachersIndexRoute
   '/students/consent/$studentId': typeof AuthenticatedStudentsConsentStudentIdRoute
@@ -241,6 +256,7 @@ export interface FileRoutesByTo {
   '/enquiries': typeof AuthenticatedEnquiriesRoute
   '/expenses': typeof AuthenticatedExpensesRoute
   '/homework': typeof AuthenticatedHomeworkRoute
+  '/id-cards': typeof AuthenticatedIdCardsRoute
   '/portal': typeof AuthenticatedPortalRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/salaries': typeof AuthenticatedSalariesRoute
@@ -258,6 +274,7 @@ export interface FileRoutesByTo {
   '/teachers/new': typeof AuthenticatedTeachersNewRoute
   '/exams': typeof AuthenticatedExamsIndexRoute
   '/fees': typeof AuthenticatedFeesIndexRoute
+  '/results': typeof AuthenticatedResultsIndexRoute
   '/students': typeof AuthenticatedStudentsIndexRoute
   '/teachers': typeof AuthenticatedTeachersIndexRoute
   '/students/consent/$studentId': typeof AuthenticatedStudentsConsentStudentIdRoute
@@ -274,6 +291,7 @@ export interface FileRoutesById {
   '/_authenticated/enquiries': typeof AuthenticatedEnquiriesRoute
   '/_authenticated/expenses': typeof AuthenticatedExpensesRoute
   '/_authenticated/homework': typeof AuthenticatedHomeworkRoute
+  '/_authenticated/id-cards': typeof AuthenticatedIdCardsRoute
   '/_authenticated/portal': typeof AuthenticatedPortalRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/salaries': typeof AuthenticatedSalariesRoute
@@ -291,6 +309,7 @@ export interface FileRoutesById {
   '/_authenticated/teachers/new': typeof AuthenticatedTeachersNewRoute
   '/_authenticated/exams/': typeof AuthenticatedExamsIndexRoute
   '/_authenticated/fees/': typeof AuthenticatedFeesIndexRoute
+  '/_authenticated/results/': typeof AuthenticatedResultsIndexRoute
   '/_authenticated/students/': typeof AuthenticatedStudentsIndexRoute
   '/_authenticated/teachers/': typeof AuthenticatedTeachersIndexRoute
   '/_authenticated/students/consent/$studentId': typeof AuthenticatedStudentsConsentStudentIdRoute
@@ -307,6 +326,7 @@ export interface FileRouteTypes {
     | '/enquiries'
     | '/expenses'
     | '/homework'
+    | '/id-cards'
     | '/portal'
     | '/reports'
     | '/salaries'
@@ -324,6 +344,7 @@ export interface FileRouteTypes {
     | '/teachers/new'
     | '/exams/'
     | '/fees/'
+    | '/results/'
     | '/students/'
     | '/teachers/'
     | '/students/consent/$studentId'
@@ -338,6 +359,7 @@ export interface FileRouteTypes {
     | '/enquiries'
     | '/expenses'
     | '/homework'
+    | '/id-cards'
     | '/portal'
     | '/reports'
     | '/salaries'
@@ -355,6 +377,7 @@ export interface FileRouteTypes {
     | '/teachers/new'
     | '/exams'
     | '/fees'
+    | '/results'
     | '/students'
     | '/teachers'
     | '/students/consent/$studentId'
@@ -370,6 +393,7 @@ export interface FileRouteTypes {
     | '/_authenticated/enquiries'
     | '/_authenticated/expenses'
     | '/_authenticated/homework'
+    | '/_authenticated/id-cards'
     | '/_authenticated/portal'
     | '/_authenticated/reports'
     | '/_authenticated/salaries'
@@ -387,6 +411,7 @@ export interface FileRouteTypes {
     | '/_authenticated/teachers/new'
     | '/_authenticated/exams/'
     | '/_authenticated/fees/'
+    | '/_authenticated/results/'
     | '/_authenticated/students/'
     | '/_authenticated/teachers/'
     | '/_authenticated/students/consent/$studentId'
@@ -462,6 +487,13 @@ declare module '@tanstack/react-router' {
       path: '/homework'
       fullPath: '/homework'
       preLoaderRoute: typeof AuthenticatedHomeworkRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/id-cards': {
+      id: '/_authenticated/id-cards'
+      path: '/id-cards'
+      fullPath: '/id-cards'
+      preLoaderRoute: typeof AuthenticatedIdCardsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/portal': {
@@ -548,6 +580,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFeesDuesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/results/': {
+      id: '/_authenticated/results/'
+      path: '/results'
+      fullPath: '/results/'
+      preLoaderRoute: typeof AuthenticatedResultsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/students/': {
       id: '/_authenticated/students/'
       path: '/students'
@@ -621,6 +660,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEnquiriesRoute: typeof AuthenticatedEnquiriesRoute
   AuthenticatedExpensesRoute: typeof AuthenticatedExpensesRoute
   AuthenticatedHomeworkRoute: typeof AuthenticatedHomeworkRoute
+  AuthenticatedIdCardsRoute: typeof AuthenticatedIdCardsRoute
   AuthenticatedPortalRoute: typeof AuthenticatedPortalRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSalariesRoute: typeof AuthenticatedSalariesRoute
@@ -638,6 +678,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTeachersNewRoute: typeof AuthenticatedTeachersNewRoute
   AuthenticatedExamsIndexRoute: typeof AuthenticatedExamsIndexRoute
   AuthenticatedFeesIndexRoute: typeof AuthenticatedFeesIndexRoute
+  AuthenticatedResultsIndexRoute: typeof AuthenticatedResultsIndexRoute
   AuthenticatedStudentsIndexRoute: typeof AuthenticatedStudentsIndexRoute
   AuthenticatedTeachersIndexRoute: typeof AuthenticatedTeachersIndexRoute
   AuthenticatedStudentsConsentStudentIdRoute: typeof AuthenticatedStudentsConsentStudentIdRoute
@@ -651,6 +692,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEnquiriesRoute: AuthenticatedEnquiriesRoute,
   AuthenticatedExpensesRoute: AuthenticatedExpensesRoute,
   AuthenticatedHomeworkRoute: AuthenticatedHomeworkRoute,
+  AuthenticatedIdCardsRoute: AuthenticatedIdCardsRoute,
   AuthenticatedPortalRoute: AuthenticatedPortalRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSalariesRoute: AuthenticatedSalariesRoute,
@@ -668,6 +710,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTeachersNewRoute: AuthenticatedTeachersNewRoute,
   AuthenticatedExamsIndexRoute: AuthenticatedExamsIndexRoute,
   AuthenticatedFeesIndexRoute: AuthenticatedFeesIndexRoute,
+  AuthenticatedResultsIndexRoute: AuthenticatedResultsIndexRoute,
   AuthenticatedStudentsIndexRoute: AuthenticatedStudentsIndexRoute,
   AuthenticatedTeachersIndexRoute: AuthenticatedTeachersIndexRoute,
   AuthenticatedStudentsConsentStudentIdRoute:

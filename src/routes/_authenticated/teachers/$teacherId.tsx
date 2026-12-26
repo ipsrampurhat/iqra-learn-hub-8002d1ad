@@ -1,5 +1,6 @@
 import { AuthorisedSignature } from "@/components/print/AuthorisedSignature";
-import { printIdCard } from "@/lib/print";
+import { IdCardPreview, staffCard } from "@/components/print/IdCards";
+import { IdCardPrintDialog } from "@/components/print/IdCardPrintDialog";
 import { pageHead } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
@@ -42,6 +43,7 @@ function TeacherDetailPage() {
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
 
   const teacher = useQuery(teacherQuery(teacherId));
   const settings = useQuery(settingsQuery());
@@ -149,7 +151,7 @@ function TeacherDetailPage() {
         )}`}
         actions={
           <>
-            <Button variant="outline" onClick={printIdCard}>
+            <Button variant="outline" onClick={() => setPrintOpen(true)}>
               <Printer className="mr-2 size-4" /> Print ID card
             </Button>
             <Button asChild variant="outline">
@@ -237,18 +239,13 @@ function TeacherDetailPage() {
         </div>
 
         <div className="sticky top-20 h-fit space-y-3">
-          <TeacherIdCard
-            teacher={t}
-            photoUrl={photo}
-            orgName={settings.data?.org_name ?? "IQRA Public Mission"}
-            orgAddress={settings.data?.address ?? null}
-            orgMobile={settings.data?.mobile ?? null}
-          />
+          <IdCardPreview card={staffCard(t)} />
           <p className="text-center text-xs text-muted-foreground">
-            Use Print to produce the card at standard ID size.
+            Print ID card lets you choose paper, card size and position.
           </p>
         </div>
       </div>
+      <IdCardPrintDialog open={printOpen} onOpenChange={setPrintOpen} cards={[staffCard(t)]} />
     </AppShell>
   );
 }
@@ -269,86 +266,3 @@ function DetailCard({ title, rows }: { title: string; rows: [string, string][] }
   );
 }
 
-function TeacherIdCard({
-  teacher,
-  photoUrl,
-  orgName,
-  orgAddress,
-  orgMobile,
-}: {
-  teacher: {
-    teacher_code: string;
-    full_name: string;
-    designation: string | null;
-    subject: string | null;
-    mobile: string | null;
-  };
-  photoUrl: string | null;
-  orgName: string;
-  orgAddress: string | null;
-  orgMobile: string | null;
-}) {
-  const [qr, setQr] = useState<string | null>(null);
-  useEffect(() => {
-    void QRCode.toDataURL(teacher.teacher_code, { margin: 0, width: 200 }).then(setQr);
-  }, [teacher.teacher_code]);
-
-  const org = useQuery(settingsQuery()).data;
-  const regLine = org?.reg_no ? `Govt. Reg. No ${org.reg_no}` : (org?.run_by ?? null);
-
-  return (
-    <div id="print-surface" className="rounded-lg border border-border bg-card p-3">
-      <div className="id-card-face overflow-hidden rounded-md border border-border">
-        <div className="flex items-center gap-2 bg-primary-deep px-3 py-2 text-primary-foreground">
-          <Logo size={28} />
-          <div className="min-w-0">
-            <p className="truncate font-display text-[0.8rem] font-semibold leading-tight">
-              {orgName}
-            </p>
-            <p className="truncate text-[0.55rem] uppercase tracking-[0.12em] text-primary-foreground/70">
-              Staff Identity Card
-            </p>
-            {regLine && (
-              <p className="truncate text-[0.5rem] text-primary-foreground/70">{regLine}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex gap-3 bg-card p-3">
-          <div className="size-20 shrink-0 overflow-hidden rounded border border-border bg-muted">
-            {photoUrl ? (
-              <img src={photoUrl} alt={teacher.full_name} className="size-full object-cover" />
-            ) : (
-              <div className="grid size-full place-items-center text-[0.55rem] text-muted-foreground">
-                No photo
-              </div>
-            )}
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="truncate text-sm font-semibold leading-tight">{teacher.full_name}</p>
-            <p className="num text-[0.65rem] text-primary">{teacher.teacher_code}</p>
-            <CardRow label="Role" value={teacher.designation ?? "Teacher"} />
-            <CardRow label="Subject" value={teacher.subject ?? "—"} />
-            <CardRow label="Contact" value={teacher.mobile ?? "—"} />
-          </div>
-          {qr && <img src={qr} alt="" className="size-14 shrink-0 self-end" />}
-        </div>
-        <div className="flex items-end justify-between gap-2 border-t border-border bg-muted px-3 py-1.5">
-          <p className="min-w-0 truncate text-[0.55rem] text-muted-foreground">
-            {org?.run_by && <span className="block">{org.run_by}</span>}
-            {orgAddress ?? "Address not set"} {orgMobile ? `· ${orgMobile}` : ""}
-          </p>
-          <AuthorisedSignature size="sm" label="Authorised sign" className="shrink-0" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function CardRow({ label, value }: { label: string; value: string }) {
-  return (
-    <p className="flex gap-1.5 text-[0.6rem] leading-snug">
-      <span className="w-12 shrink-0 uppercase tracking-wider text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate">{value}</span>
-    </p>
-  );
-}

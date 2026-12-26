@@ -1,7 +1,7 @@
 import { pageHead } from "@/lib/seo";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Printer, Search } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -25,9 +25,13 @@ import {
   settingsQuery,
   studentsQuery,
 } from "@/lib/queries";
-import { lateFeeDue, monthLabel, recentMonths, todayIso } from "@/lib/fees";
+import { lateFeeDue, monthKey, monthLabel, recentMonths, todayIso } from "@/lib/fees";
 import { downloadFile, inr, shortDate, toCsv } from "@/lib/format";
 import { buildDueList } from "@/lib/dues";
+import { ensureMonthlyBills, useAutoBills } from "@/lib/auto-bills";
+import { monthlyTotal } from "@/lib/students";
+import { useAuth } from "@/lib/auth";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/fees/dues")({
   head: () =>
@@ -36,6 +40,9 @@ export const Route = createFileRoute("/_authenticated/fees/dues")({
 });
 
 function DueListPage() {
+  const { can } = useAuth();
+  const queryClient = useQueryClient();
+  useAutoBills();
   const [classId, setClassId] = useState("all");
   const [month, setMonth] = useState("all");
   const [term, setTerm] = useState("");
@@ -83,6 +90,30 @@ function DueListPage() {
   }, [invoices.data, payments.data, students.data, settings.data, lateCharged.data, month, classId, term]);
 
   const totalDue = rows.reduce((s, r) => s + r.due, 0);
+
+  const checkMonth = month === "all" ? monthKey() : month;
+  const unbilled = useMemo(() => {
+    const billed = new Set(
+      (invoices.data ?? []).filter((i) => i.period_month === checkMonth).map((i) => i.student_id),
+    );
+    return (students.data ?? []).filter(
+      (s) =>
+        s.status === "active" &&
+        !billed.has(s.id) &&
+        s.admission_date.slice(0, 7) <= checkMonth.slice(0, 7),
+    );
+  }, [invoices.data, students.data, checkMonth]);
+  const noFee = unbilled.filter((s) => monthlyTotal(s) + Number(s.discount) <= 0);
+  const canBill = unbilled.length - noFee.length;
+
+  const createBills = useMutation({
+    mutationFn: ensureMonthlyBills,
+    onSuccess: (made) => {
+      void queryClient.invalidateQueries({ queryKey: ["fee_invoices"] });
+      toast.success(made > 0 ? `${made} bills created` : "No bills were missing");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const exportCsv = () =>
     downloadFile(
@@ -135,6 +166,26 @@ function DueListPage() {
           value={month === "all" ? "All months" : monthLabel(month)}
         />
       </div>
+
+      {!invoices.isPending && unbilled.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm print:hidden">
+          <p className="min-w-0 flex-1">
+            <span className="font-semibold">Bill not created</span> for {unbilled.length}{" "}
+            {unbilled.length === 1 ? "student" : "students"} in {monthLabel(checkMonth)}, so they
+            cannot appear in this list.
+            {noFee.length > 0 &&
+              ` ${noFee.length} of them have no monthly fee set — open the student and enter the fee: ${noFee
+                .slice(0, 5)
+                .map((s) => s.full_name)
+                .join(", ")}${noFee.length > 5 ? "…" : ""}.`}
+          </p>
+          {can("fees.manage") && canBill > 0 && (
+            <Button size="sm" onClick={() => createBills.mutate()} disabled={createBills.isPending}>
+              Create missing bills
+            </Button>
+          )}
+        </div>
+      )}
 
       <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
         <div className="relative">

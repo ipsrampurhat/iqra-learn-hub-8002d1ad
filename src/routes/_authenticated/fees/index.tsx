@@ -44,6 +44,8 @@ import {
 import { downloadFile, inr, shortDate, toCsv } from "@/lib/format";
 import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/lib/auth";
+import { useAutoBills } from "@/lib/auto-bills";
+import { monthlyTotal } from "@/lib/students";
 
 export const Route = createFileRoute("/_authenticated/fees/")({
   head: () => pageHead("Fees and receipts", "Fees and receipts for IQRA Public Mission academic support centre."),
@@ -52,6 +54,7 @@ export const Route = createFileRoute("/_authenticated/fees/")({
 
 function FeesPage() {
   const { can } = useAuth();
+  useAutoBills();
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(monthKey());
   const [search, setSearch] = useState("");
@@ -113,8 +116,10 @@ function FeesPage() {
   const generate = useMutation({
     mutationFn: async () => {
       const existing = new Set((invoices.data ?? []).map((i) => i.student_id));
-      const pending = active.filter((s) => !existing.has(s.id));
-      if (pending.length === 0) throw new Error("Every active student already has a bill for this month");
+      const pending = active.filter(
+        (s) => !existing.has(s.id) && monthlyTotal(s) + Number(s.discount) > 0,
+      );
+      if (pending.length === 0) throw new Error("Every active student with a monthly fee already has a bill for this month");
       const dueDay = settings.data?.fee_due_day ?? 10;
       const payload = pending.map((s) => invoiceFromStudent(s, month, dueDay));
       const { error } = await supabase.from("fee_invoices").insert(payload);
@@ -142,7 +147,7 @@ function FeesPage() {
       <PageHeader
         eyebrow="Operations"
         title="Fees & receipts"
-        description="Create the monthly bills, record money received and print numbered receipts."
+        description="Monthly bills are created automatically. Record money received and print numbered receipts."
         actions={
           <>
             <Button
@@ -158,6 +163,7 @@ function FeesPage() {
                       month: monthLabel(month),
                       total: r.total,
                       paid: r.paid,
+                      fine: r.fine,
                       due: r.due,
                       status: STATUS_LABEL[r.status] ?? "No bill",
                     })),
@@ -168,6 +174,7 @@ function FeesPage() {
                       { key: "month", label: "Month" },
                       { key: "total", label: "Bill" },
                       { key: "paid", label: "Received" },
+                      { key: "fine", label: "Late fine" },
                       { key: "due", label: "Due" },
                       { key: "status", label: "Status" },
                     ],
@@ -184,7 +191,7 @@ function FeesPage() {
                 ) : (
                   <FilePlus2 className="mr-2 size-4" />
                 )}
-                Create bills for {monthLabel(month)}
+                Create bills now
               </Button>
             )}
           </>
@@ -234,13 +241,14 @@ function FeesPage() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border bg-card">
-        <table className="w-full min-w-[48rem] text-sm">
+        <table className="w-full min-w-[54rem] text-sm">
           <thead className="bg-muted text-left text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">Student</th>
               <th className="px-4 py-2.5 font-medium">Class</th>
               <th className="px-4 py-2.5 font-medium">Bill</th>
               <th className="px-4 py-2.5 font-medium">Received</th>
+              <th className="px-4 py-2.5 font-medium">Fine</th>
               <th className="px-4 py-2.5 font-medium">Due</th>
               <th className="px-4 py-2.5 font-medium">Status</th>
               <th className="px-4 py-2.5" />
@@ -264,16 +272,19 @@ function FeesPage() {
                 </td>
                 <td className="num px-4 py-2.5">{r.invoice ? inr(r.total) : "—"}</td>
                 <td className="num px-4 py-2.5">{r.invoice ? inr(r.paid) : "—"}</td>
-                <td className="num px-4 py-2.5 font-medium">
-                  {r.invoice ? inr(r.due) : "—"}
-                  {r.fine > 0 && (
-                    <span className="block text-xs font-normal text-destructive">
-                      incl. {inr(r.fine)} late fee
-                    </span>
-                  )}
+                <td className={`num px-4 py-2.5 ${r.fine > 0 ? "font-medium text-destructive" : "text-muted-foreground"}`}>
+                  {r.invoice ? inr(r.fine) : "—"}
                 </td>
+                <td className="num px-4 py-2.5 font-medium">{r.invoice ? inr(r.due) : "—"}</td>
                 <td className="px-4 py-2.5">
-                  {r.status === "none" && <Badge variant="secondary">No bill</Badge>}
+                  {r.status === "none" &&
+                    (monthlyTotal(r.student) + Number(r.student.discount) > 0 ? (
+                      <Badge variant="secondary">No bill</Badge>
+                    ) : (
+                      <Link to="/students/$studentId" params={{ studentId: r.student.id }}>
+                        <Badge className="bg-warning text-warning-foreground">No fee set</Badge>
+                      </Link>
+                    ))}
                   {r.status === "unpaid" && (
                     <Badge className="bg-warning text-warning-foreground">Unpaid</Badge>
                   )}
@@ -298,7 +309,7 @@ function FeesPage() {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+                <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
                   {students.isPending ? "Loading…" : "No students match this view."}
                 </td>
               </tr>

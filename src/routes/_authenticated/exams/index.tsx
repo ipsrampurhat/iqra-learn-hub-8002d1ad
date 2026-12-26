@@ -3,7 +3,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ClipboardList, Loader2, Plus } from "lucide-react";
+import { ClipboardList, Loader2, Plus, Trophy } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -33,7 +33,7 @@ import { useAuth } from "@/lib/auth";
 import { EXAM_TYPES } from "@/lib/exams";
 
 export const Route = createFileRoute("/_authenticated/exams/")({
-  head: () => pageHead("Exams and results", "Exams and results for IQRA Public Mission academic support centre."),
+  head: () => pageHead("Exams", "Exams, routines and marks entry for IQRA Public Mission academic support centre."),
   component: ExamsPage,
 });
 
@@ -46,6 +46,7 @@ function ExamsPage() {
   const sessions = useQuery(sessionsQuery());
 
   const [open, setOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [form, setForm] = useState({
     name: "",
     exam_type: "unit_test",
@@ -81,6 +82,7 @@ function ExamsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const list = (exams.data ?? []).filter((e) => showArchived || !e.is_archived);
   const className = (id: string | null) =>
     classes.data?.find((c) => c.id === id)?.name ?? "All classes";
 
@@ -88,19 +90,29 @@ function ExamsPage() {
     <AppShell>
       <PageHeader
         eyebrow="Operations"
-        title="Exams & results"
-        description="Create an exam, enter subject marks and publish printable report cards."
+        title="Exams"
+        description="Create exams, set subjects and the routine, and enter marks. Results have their own page."
         actions={
-          can("exams.manage") && (
-            <Button onClick={() => setOpen(true)}>
-              <Plus className="mr-2 size-4" /> New exam
+          <>
+            <Button variant="outline" onClick={() => setShowArchived((v) => !v)}>
+              {showArchived ? "Hide archived" : "Show archived"}
             </Button>
-          )
+            <Button asChild variant="outline">
+              <Link to="/results">
+                <Trophy className="mr-2 size-4" /> Results
+              </Link>
+            </Button>
+            {can("exams.manage") && (
+              <Button onClick={() => setOpen(true)}>
+                <Plus className="mr-2 size-4" /> New exam
+              </Button>
+            )}
+          </>
         }
       />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {(exams.data ?? []).map((e) => (
+        {list.map((e) => (
           <Link
             key={e.id}
             to="/exams/$examId"
@@ -114,6 +126,7 @@ function ExamsPage() {
               ) : (
                 <Badge variant="outline">Draft</Badge>
               )}
+              {e.is_archived && <Badge variant="secondary">Archived</Badge>}
             </div>
             <h2 className="font-display text-base font-semibold">{e.name}</h2>
             <p className="text-xs text-muted-foreground">
@@ -121,11 +134,11 @@ function ExamsPage() {
               {shortDate(e.start_date)}
             </p>
             <p className="mt-3 flex items-center gap-1.5 text-xs text-primary">
-              <ClipboardList className="size-3.5" /> Open marks sheet
+              <ClipboardList className="size-3.5" /> Subjects, routine and marks
             </p>
           </Link>
         ))}
-        {(exams.data ?? []).length === 0 && (
+        {list.length === 0 && (
           <p className="rounded-lg border border-border bg-card px-4 py-12 text-center text-sm text-muted-foreground md:col-span-2 xl:col-span-3">
             {exams.isPending ? "Loading…" : "No exams yet."}
           </p>
